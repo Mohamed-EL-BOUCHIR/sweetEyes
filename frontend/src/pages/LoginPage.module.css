@@ -240,6 +240,12 @@
   color: var(--color-text-secondary);
 }
 
+.demoAccountsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
 .demoFillBtn {
   background-color: var(--color-bg-subtle);
   border: 1px solid var(--color-border-strong);
@@ -247,9 +253,20 @@
   color: var(--color-brand-text);
   font-size: 0.75rem;
   font-weight: 600;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2);
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  text-align: left;
   transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.demoRole {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
 }
 
 .demoFillBtn:hover:not(:disabled) {

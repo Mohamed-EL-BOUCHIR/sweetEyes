@@ -81,27 +81,60 @@ def init_db() -> None:
     seed_demo_doctor()
 
 
+DEFAULT_SEED_ACCOUNTS = [
+    (
+        "dr.souabni@sweeteyes.local",
+        "Dr. Mohamed SOUABNI",
+        "Ophthalmology",
+        "doctor",
+        "SouabniEyes2026!",
+    ),
+    (
+        "dr.elbouchir@sweeteyes.local",
+        "Dr. Mohamed EL BOUCHIR",
+        "Chief of Ophthalmology",
+        "admin",
+        "ElBouchirEyes2026!",
+    ),
+    (
+        "dr.berghabi@sweeteyes.local",
+        "Dr. Yahya BERGHABI",
+        "Retina Specialist",
+        "doctor",
+        "BerghabiEyes2026!",
+    ),
+    (
+        "dr.jabrane@sweeteyes.local",
+        "Dr. Amine JABRANE",
+        "Endocrinology",
+        "doctor",
+        "JabraneEyes2026!",
+    ),
+]
+
+
 def seed_demo_doctor() -> None:
-    """Insert the fictitious demonstration doctor account if it does not already exist."""
-    normalized_email = DEMO_DOCTOR_EMAIL.strip().lower()
+    """Insert the fictitious demonstration and team doctor accounts if they do not exist."""
     with db_session() as conn:
-        existing = conn.execute(
-            "SELECT id FROM doctors WHERE email = ?;",
-            (normalized_email,),
-        ).fetchone()
-        if existing is None:
-            conn.execute(
-                """
-                INSERT INTO doctors (email, full_name, specialty, role, password_hash, is_active, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?);
-                """,
-                (
-                    normalized_email,
-                    DEMO_DOCTOR_NAME,
-                    DEMO_DOCTOR_SPECIALTY,
-                    "doctor",
-                    hash_password(DEMO_DOCTOR_PASSWORD),
-                    1,
-                    utc_now_iso(),
-                ),
-            )
+        for email, full_name, specialty, role, password in DEFAULT_SEED_ACCOUNTS:
+            normalized_email = email.strip().lower()
+            existing = conn.execute(
+                "SELECT id FROM doctors WHERE email = ?;",
+                (normalized_email,),
+            ).fetchone()
+            if existing is None:
+                conn.execute(
+                    """
+                    INSERT INTO doctors (email, full_name, specialty, role, password_hash, is_active, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        normalized_email,
+                        full_name,
+                        specialty,
+                        role,
+                        hash_password(password),
+                        1,
+                        utc_now_iso(),
+                    ),
+                )

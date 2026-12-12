@@ -58,18 +58,18 @@ export default function Layout({ children }) {
                   Présentation
                 </NavLink>
               </li>
-              <li>
-                <NavLink
-                  to="/analyze"
-                  className={({ isActive }) =>
-                    `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
-                  }
-                >
-                  Analyser une image
-                </NavLink>
-              </li>
               {!isInitializing && isAuthenticated && (
                 <>
+                  <li>
+                    <NavLink
+                      to="/analyze"
+                      className={({ isActive }) =>
+                        `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                      }
+                    >
+                      Analyser une image
+                    </NavLink>
+                  </li>
                   <li className={styles.doctorPill} title={doctor?.email || ''}>
                     <UserCheck size={15} aria-hidden="true" />
                     <span>{doctor?.full_name || doctor?.email}</span>

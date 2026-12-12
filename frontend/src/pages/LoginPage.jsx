@@ -13,8 +13,32 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import styles from './LoginPage.module.css';
 
-const DEMO_EMAIL = 'dr.demo@sweeteyes.local';
-const DEMO_PASSWORD = 'SweetEyesDemo2026!';
+const DEMO_ACCOUNTS = [
+  {
+    name: 'Dr. Mohamed SOUABNI',
+    role: 'Ophthalmology',
+    email: 'dr.souabni@sweeteyes.local',
+    password: 'SouabniEyes2026!',
+  },
+  {
+    name: 'Dr. Mohamed EL BOUCHIR',
+    role: 'Admin',
+    email: 'dr.elbouchir@sweeteyes.local',
+    password: 'ElBouchirEyes2026!',
+  },
+  {
+    name: 'Dr. Yahya BERGHABI',
+    role: 'Retina Specialist',
+    email: 'dr.berghabi@sweeteyes.local',
+    password: 'BerghabiEyes2026!',
+  },
+  {
+    name: 'Dr. Amine JABRANE',
+    role: 'Endocrinology',
+    email: 'dr.jabrane@sweeteyes.local',
+    password: 'JabraneEyes2026!',
+  },
+];
 
 export default function LoginPage() {
   const {
@@ -70,9 +94,9 @@ export default function LoginPage() {
     }
   };
 
-  const handleFillDemo = () => {
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
+  const handleFillDemo = (account) => {
+    setEmail(account.email);
+    setPassword(account.password);
     setError('');
     clearSessionNotice();
   };
@@ -129,7 +153,7 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="dr.demo@sweeteyes.local"
+                placeholder="dr.elbouchir@sweeteyes.local"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isSubmitting}
@@ -199,24 +223,26 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <aside className={styles.demoBox} aria-label="Compte de démonstration">
+        <aside className={styles.demoBox} aria-label="Comptes de démonstration">
           <div className={styles.demoHeader}>
-            <span className={styles.demoTitle}>Compte de démonstration</span>
-            <button
-              type="button"
-              onClick={handleFillDemo}
-              className={styles.demoFillBtn}
-              disabled={isSubmitting}
-            >
-              Remplir automatiquement
-            </button>
+            <span className={styles.demoTitle}>
+              Comptes de démonstration (cliquer pour remplir)
+            </span>
           </div>
-          <p className={styles.demoLine}>
-            E-mail : <code className={styles.code}>{DEMO_EMAIL}</code>
-          </p>
-          <p className={styles.demoLine}>
-            Mot de passe : <code className={styles.code}>{DEMO_PASSWORD}</code>
-          </p>
+          <div className={styles.demoAccountsGrid}>
+            {DEMO_ACCOUNTS.map((account) => (
+              <button
+                key={account.email}
+                type="button"
+                onClick={() => handleFillDemo(account)}
+                className={styles.demoFillBtn}
+                disabled={isSubmitting}
+              >
+                <span>{account.name}</span>
+                <span className={styles.demoRole}>{account.role}</span>
+              </button>
+            ))}
+          </div>
         </aside>
       </section>
     </div>

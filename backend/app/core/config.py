@@ -23,7 +23,7 @@ def get_session_ttl_minutes() -> int:
         return 60
 
 
-DEMO_DOCTOR_EMAIL = os.getenv("SWEETEYES_DEMO_EMAIL", "dr.demo@sweeteyes.local")
-DEMO_DOCTOR_PASSWORD = os.getenv("SWEETEYES_DEMO_PASSWORD", "SweetEyesDemo2026!")
-DEMO_DOCTOR_NAME = os.getenv("SWEETEYES_DEMO_NAME", "Dr. Nadia Benali")
-DEMO_DOCTOR_SPECIALTY = os.getenv("SWEETEYES_DEMO_SPECIALTY", "Ophthalmology")
+DEMO_DOCTOR_EMAIL = os.getenv("SWEETEYES_DEMO_EMAIL", "dr.elbouchir@sweeteyes.local")
+DEMO_DOCTOR_PASSWORD = os.getenv("SWEETEYES_DEMO_PASSWORD", "ElBouchirEyes2026!")
+DEMO_DOCTOR_NAME = os.getenv("SWEETEYES_DEMO_NAME", "Dr. Mohamed EL BOUCHIR")
+DEMO_DOCTOR_SPECIALTY = os.getenv("SWEETEYES_DEMO_SPECIALTY", "Chief of Ophthalmology")

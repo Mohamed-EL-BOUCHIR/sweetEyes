@@ -4,9 +4,12 @@ import { ArrowRight } from 'lucide-react';
 import DisclaimerBanner from '../components/DisclaimerBanner';
 import { MODEL_INFO } from '../config/api';
 import { DR_GRADES } from '../constants/drGrades';
+import { useAuth } from '../hooks/useAuth';
 import styles from './LandingPage.module.css';
 
 export default function LandingPage() {
+  const { isAuthenticated } = useAuth();
+
   useEffect(() => {
     document.title = 'Présentation | Sweet Eyes';
   }, []);
@@ -30,8 +33,11 @@ export default function LandingPage() {
           </p>
 
           <div className={styles.actions}>
-            <Link to="/analyze" className={styles.ctaButton}>
-              Commencer
+            <Link
+              to={isAuthenticated ? '/analyze' : '/login'}
+              className={styles.ctaButton}
+            >
+              {isAuthenticated ? 'Commencer' : 'Connexion'}
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
