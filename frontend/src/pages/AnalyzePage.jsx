@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AnalysisResult from '../components/AnalysisResult';
 import DisclaimerBanner from '../components/DisclaimerBanner';
 import ImageEditor from '../components/ImageEditor';
 import { ENDPOINTS } from '../config/api';
+import { useAuth } from '../hooks/useAuth';
 import { predictRetinopathy } from '../services/predictionService';
 import { getCroppedRotatedBlob } from '../utils/imageProcessing';
 import styles from './AnalyzePage.module.css';
 
 export default function AnalyzePage() {
+  const { token, handleSessionExpired } = useAuth();
+  const navigate = useNavigate();
   const [imageSrc, setImageSrc] = useState(null);
   const [fileName, setFileName] = useState('');
   const [fileError, setFileError] = useState('');
@@ -93,10 +97,16 @@ export default function AnalyzePage() {
       );
       const prediction = await predictRetinopathy(
         processedBlob,
-        fileName || 'fundus-processed.jpg'
+        fileName || 'fundus-processed.jpg',
+        token
       );
       setResult(prediction);
     } catch (err) {
+      if (err?.status === 401) {
+        handleSessionExpired();
+        navigate('/login', { replace: true });
+        return;
+      }
       setAnalysisError(
         err instanceof Error
           ? err.message

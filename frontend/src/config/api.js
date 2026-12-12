@@ -10,6 +10,9 @@ export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 
 export const ENDPOINTS = {
   PREDICT: `${API_BASE_URL}/predict`,
+  AUTH_LOGIN: `${API_BASE_URL}/auth/login`,
+  AUTH_LOGOUT: `${API_BASE_URL}/auth/logout`,
+  AUTH_ME: `${API_BASE_URL}/auth/me`,
 };
 
 export const MODEL_INFO = {
