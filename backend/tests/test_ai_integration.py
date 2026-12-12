@@ -26,7 +26,7 @@ def test_real_model_prediction():
     assert 0.0 <= result.confidence <= 1.0
 
 
-def test_real_api_prediction():
+def test_real_api_prediction(auth_headers):
     image = Image.new("RGB", (224, 224))
 
     buffer = BytesIO()
@@ -35,6 +35,7 @@ def test_real_api_prediction():
     with TestClient(app) as client:
         response = client.post(
             "/predict",
+            headers=auth_headers,
             files={
                 "image": (
                     "test.png",

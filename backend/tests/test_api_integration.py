@@ -62,11 +62,11 @@ def test_cors_preflight_rejects_unauthorized_origin():
     assert response.headers.get("access-control-allow-origin") is None
 
 
-def test_cors_header_and_detail_present_on_error_response():
+def test_cors_header_and_detail_present_on_error_response(auth_headers):
     """Le frontend (predictionService.js) lit errorBody.detail sur les réponses 4xx."""
     response = client.post(
         "/predict",
-        headers={"Origin": "http://localhost:5173"},
+        headers={"Origin": "http://localhost:5173", **auth_headers},
         files={"image": ("bad.jpg", b"not-an-image", "image/jpeg")},
     )
 
@@ -76,12 +76,13 @@ def test_cors_header_and_detail_present_on_error_response():
     assert len(response.json()["detail"]) > 0
 
 
-def test_wrong_form_field_name_rejected():
+def test_wrong_form_field_name_rejected(auth_headers):
     """Vérifie que l'endpoint exige exactement le champ multipart 'image'."""
     buffer = _create_image_bytes(mode="RGB", fmt="JPEG")
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={"file": ("retina.jpg", buffer, "image/jpeg")},
     )
 
@@ -94,12 +95,13 @@ def test_get_method_not_allowed_on_predict():
     assert response.status_code == 405
 
 
-def test_rgba_png_passes_validation():
+def test_rgba_png_passes_validation(auth_headers):
     """Vérifie qu'un PNG avec canal alpha (RGBA) est accepté et converti en RGB."""
     buffer = _create_image_bytes(mode="RGBA", fmt="PNG")
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={"image": ("retina_rgba.png", buffer, "image/png")},
     )
 
@@ -109,12 +111,13 @@ def test_rgba_png_passes_validation():
         assert response.json()["mode"] == "RGB"
 
 
-def test_grayscale_jpeg_passes_validation():
+def test_grayscale_jpeg_passes_validation(auth_headers):
     """Vérifie qu'une image en niveaux de gris (mode L) passe la validation."""
     buffer = _create_image_bytes(mode="L", fmt="JPEG")
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={"image": ("retina_gray.jpg", buffer, "image/jpeg")},
     )
 

@@ -61,7 +61,7 @@ def mock_prediction_service():
 # Helper Function
 # ==========================
 
-def upload_test_image():
+def upload_test_image(auth_headers: dict[str, str]):
 
     image = Image.new("RGB", (224, 224))
 
@@ -71,6 +71,7 @@ def upload_test_image():
 
     return client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("retina.jpg", buffer, "image/jpeg")
         }
@@ -93,9 +94,9 @@ def test_prediction_service():
     assert result.confidence == 0.95
 
 
-def test_prediction_endpoint(mock_prediction_service):
+def test_prediction_endpoint(mock_prediction_service, auth_headers):
 
-    response = upload_test_image()
+    response = upload_test_image(auth_headers)
 
     assert response.status_code == 200
 
@@ -105,14 +106,14 @@ def test_prediction_endpoint(mock_prediction_service):
     }
 
 
-def test_model_unavailable():
+def test_model_unavailable(auth_headers):
 
     app.dependency_overrides[get_prediction_service] = (
         lambda: PredictionService()
     )
 
     try:
-        response = upload_test_image()
+        response = upload_test_image(auth_headers)
 
         assert response.status_code == 503
         assert response.json()["detail"] == "AI model is not available"
@@ -121,14 +122,14 @@ def test_model_unavailable():
         app.dependency_overrides.pop(get_prediction_service, None)
 
 
-def test_inference_failure():
+def test_inference_failure(auth_headers):
 
     app.dependency_overrides[get_prediction_service] = (
         lambda: PredictionService(FailingModel())
     )
 
     try:
-        response = upload_test_image()
+        response = upload_test_image(auth_headers)
 
         assert response.status_code == 500
         assert response.json()["detail"] == "AI prediction failed"
@@ -137,14 +138,14 @@ def test_inference_failure():
         app.dependency_overrides.pop(get_prediction_service, None)
 
 
-def test_invalid_prediction():
+def test_invalid_prediction(auth_headers):
 
     app.dependency_overrides[get_prediction_service] = (
         lambda: PredictionService(InvalidModel())
     )
 
     try:
-        response = upload_test_image()
+        response = upload_test_image(auth_headers)
 
         assert response.status_code == 500
         assert response.json()["detail"] == "AI prediction failed"

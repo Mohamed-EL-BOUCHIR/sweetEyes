@@ -38,7 +38,7 @@ def mock_prediction_service():
     app.dependency_overrides.pop(get_prediction_service, None)
 
 
-def test_valid_image(mock_prediction_service):
+def test_valid_image(mock_prediction_service, auth_headers):
 
     image = Image.new("RGB", (224, 224))
 
@@ -48,6 +48,7 @@ def test_valid_image(mock_prediction_service):
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("retina.jpg", buffer, "image/jpeg")
         }
@@ -58,10 +59,11 @@ def test_valid_image(mock_prediction_service):
     assert response.json()["confidence"] == 0.95
 
 
-def test_fake_image():
+def test_fake_image(auth_headers):
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": (
                 "fake.jpg",
@@ -75,10 +77,11 @@ def test_fake_image():
     assert response.json()["detail"] == "Invalid or corrupted image"
 
 
-def test_empty_image():
+def test_empty_image(auth_headers):
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("empty.jpg", b"", "image/jpeg")
         }
@@ -88,12 +91,13 @@ def test_empty_image():
     assert response.json()["detail"] == "The image is empty"
 
 
-def test_oversized_image():
+def test_oversized_image(auth_headers):
 
     oversized_file = b"A" * (10 * 1024 * 1024 + 1)
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("large.jpg", oversized_file, "image/jpeg")
         }
@@ -103,7 +107,7 @@ def test_oversized_image():
     assert response.json()["detail"] == "Image exceeds the 10 MB limit"
 
 
-def test_unsupported_format():
+def test_unsupported_format(auth_headers):
 
     image = Image.new("RGB", (224, 224))
 
@@ -113,6 +117,7 @@ def test_unsupported_format():
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("retina.gif", buffer, "image/gif")
         }
@@ -122,14 +127,14 @@ def test_unsupported_format():
     assert response.json()["detail"] == "Unsupported image format"
 
 
-def test_missing_image():
+def test_missing_image(auth_headers):
 
-    response = client.post("/predict")
+    response = client.post("/predict", headers=auth_headers)
 
     assert response.status_code == 422
 
 
-def test_valid_png(mock_prediction_service):
+def test_valid_png(mock_prediction_service, auth_headers):
 
     image = Image.new("RGBA", (224, 224))
 
@@ -139,6 +144,7 @@ def test_valid_png(mock_prediction_service):
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("retina.png", buffer, "image/png")
         }
@@ -148,7 +154,7 @@ def test_valid_png(mock_prediction_service):
     assert response.json()["grade"] == 2
 
 
-def test_corrupted_image():
+def test_corrupted_image(auth_headers):
 
     image = Image.new("RGB", (224, 224))
 
@@ -159,6 +165,7 @@ def test_corrupted_image():
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("corrupted.jpg", corrupted_image, "image/jpeg")
         }
@@ -168,7 +175,7 @@ def test_corrupted_image():
     assert response.json()["detail"] == "Invalid or corrupted image"
 
 
-def test_excessive_dimensions():
+def test_excessive_dimensions(auth_headers):
 
     image = Image.new("RGB", (5000, 5000))
 
@@ -178,6 +185,7 @@ def test_excessive_dimensions():
 
     response = client.post(
         "/predict",
+        headers=auth_headers,
         files={
             "image": ("large.png", buffer, "image/png")
         }

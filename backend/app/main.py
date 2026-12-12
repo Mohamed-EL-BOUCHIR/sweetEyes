@@ -5,10 +5,14 @@ from fastapi import FastAPI, UploadFile, File, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
+from app.core.dependencies import get_current_doctor
+from app.db.database import init_db
+from app.models.efficientnet_model import EfficientNetModel
+from app.routers.auth import router as auth_router
+from app.schemas.auth import DoctorProfile
+from app.schemas.prediction import PredictionResponse
 from app.services.image_service import validate_image
 from app.services.prediction_service import PredictionService
-from app.schemas.prediction import PredictionResponse
-from app.models.efficientnet_model import EfficientNetModel
 
 
 logger = logging.getLogger(__name__)
@@ -18,6 +22,7 @@ prediction_service = PredictionService()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    init_db()
     try:
         logger.info("Loading AI model...")
 
@@ -56,6 +61,9 @@ app.add_middleware(
 )
 
 
+app.include_router(auth_router)
+
+
 def get_prediction_service() -> PredictionService:
     return prediction_service
 
@@ -68,7 +76,8 @@ def root():
 @app.post("/predict", response_model=PredictionResponse)
 async def predict(
     image: UploadFile = File(...),
-    service: PredictionService = Depends(get_prediction_service)
+    service: PredictionService = Depends(get_prediction_service),
+    current_doctor: DoctorProfile = Depends(get_current_doctor),
 ):
     validated_image = await validate_image(image)
 
