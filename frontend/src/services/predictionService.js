@@ -6,11 +6,13 @@ import { ENDPOINTS } from '../config/api';
  *
  * @param {Blob|File} imageBlob - Image recadrée et orientée prête pour l'inférence.
  * @param {string} [filename='fundus-processed.jpg'] - Nom du fichier pour l'envoi multipart.
+ * @param {string} [token] - Jeton Bearer de session médecin.
  * @returns {Promise<{ grade: number, confidence: number }>}
  */
 export async function predictRetinopathy(
   imageBlob,
-  filename = 'fundus-processed.jpg'
+  filename = 'fundus-processed.jpg',
+  token = ''
 ) {
   if (!imageBlob) {
     throw new Error(
@@ -28,10 +30,13 @@ export async function predictRetinopathy(
 
   formData.append('image', file);
 
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
   let response;
   try {
     response = await fetch(ENDPOINTS.PREDICT, {
       method: 'POST',
+      headers,
       body: formData,
     });
   } catch {
@@ -41,6 +46,13 @@ export async function predictRetinopathy(
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      const authErr = new Error(
+        "Votre session a expiré ou n'est plus valide. Veuillez vous reconnecter."
+      );
+      authErr.status = 401;
+      throw authErr;
+    }
     let detail = '';
     try {
       const errorBody = await response.json();
@@ -48,11 +60,13 @@ export async function predictRetinopathy(
     } catch {
       // Ignorer un corps de réponse non JSON
     }
-    throw new Error(
+    const err = new Error(
       detail
         ? `Échec de l'analyse (${response.status}) : ${detail}`
         : `Le service d'analyse a renvoyé une erreur (HTTP ${response.status}).`
     );
+    err.status = response.status;
+    throw err;
   }
 
   const data = await response.json();

@@ -1,8 +1,18 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { LogIn, LogOut, UserCheck } from 'lucide-react';
 import { MODEL_INFO } from '../config/api';
+import { useAuth } from '../hooks/useAuth';
 import styles from './Layout.module.css';
 
 export default function Layout({ children }) {
+  const { doctor, isAuthenticated, isInitializing, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <div className={styles.shell}>
       <a href="#main-content" className="skip-link visually-hidden">
@@ -58,6 +68,37 @@ export default function Layout({ children }) {
                   Analyser une image
                 </NavLink>
               </li>
+              {!isInitializing && isAuthenticated && (
+                <>
+                  <li className={styles.doctorPill} title={doctor?.email || ''}>
+                    <UserCheck size={15} aria-hidden="true" />
+                    <span>{doctor?.full_name || doctor?.email}</span>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className={styles.logoutButton}
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      <span>Déconnexion</span>
+                    </button>
+                  </li>
+                </>
+              )}
+              {!isInitializing && !isAuthenticated && (
+                <li>
+                  <NavLink
+                    to="/login"
+                    className={({ isActive }) =>
+                      `${styles.loginLink} ${isActive ? styles.loginLinkActive : ''}`
+                    }
+                  >
+                    <LogIn size={15} aria-hidden="true" />
+                    <span>Connexion</span>
+                  </NavLink>
+                </li>
+              )}
             </ul>
           </nav>
         </div>
