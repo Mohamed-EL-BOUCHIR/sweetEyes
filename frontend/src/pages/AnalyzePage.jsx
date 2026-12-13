@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AnalysisResult from '../components/AnalysisResult';
 import DisclaimerBanner from '../components/DisclaimerBanner';
@@ -12,6 +12,7 @@ import styles from './AnalyzePage.module.css';
 export default function AnalyzePage() {
   const { token, handleSessionExpired } = useAuth();
   const navigate = useNavigate();
+  const analysisRequestIdRef = useRef(0);
   const [imageSrc, setImageSrc] = useState(null);
   const [fileName, setFileName] = useState('');
   const [fileError, setFileError] = useState('');
@@ -46,6 +47,7 @@ export default function AnalyzePage() {
       return;
     }
 
+    analysisRequestIdRef.current += 1;
     setFileError('');
     setAnalysisError('');
     setResult(null);
@@ -68,20 +70,38 @@ export default function AnalyzePage() {
   }, []);
 
   const handleResetEdits = () => {
+    analysisRequestIdRef.current += 1;
     setCrop({ x: 0, y: 0 });
     setZoom(1);
     setRotation(0);
     setPaddingColor('black');
     setAnalysisError('');
+    setResult(null);
+  };
+
+  const handleRotationChange = (nextRotation) => {
+    setRotation(nextRotation);
+    setResult(null);
+    setAnalysisError('');
+  };
+
+  const handlePaddingColorChange = (nextColor) => {
+    setPaddingColor(nextColor);
+    setResult(null);
+    setAnalysisError('');
   };
 
   const handleAnalyze = async () => {
     if (!imageSrc || !croppedAreaPixels) {
+      setResult(null);
       setAnalysisError(
         "Veuillez importer une image et attendre la fin de son chargement."
       );
       return;
     }
+
+    const requestId = analysisRequestIdRef.current + 1;
+    analysisRequestIdRef.current = requestId;
 
     setIsAnalyzing(true);
     setAnalysisError('');
@@ -100,8 +120,14 @@ export default function AnalyzePage() {
         fileName || 'fundus-processed.jpg',
         token
       );
+      if (analysisRequestIdRef.current !== requestId) {
+        return;
+      }
       setResult(prediction);
     } catch (err) {
+      if (analysisRequestIdRef.current !== requestId) {
+        return;
+      }
       if (err?.status === 401) {
         handleSessionExpired();
         navigate('/login', { replace: true });
@@ -113,7 +139,9 @@ export default function AnalyzePage() {
           : "Une erreur inattendue est survenue lors de l'analyse."
       );
     } finally {
-      setIsAnalyzing(false);
+      if (analysisRequestIdRef.current === requestId) {
+        setIsAnalyzing(false);
+      }
     }
   };
 
@@ -144,8 +172,8 @@ export default function AnalyzePage() {
         onFileSelected={handleFileSelected}
         onCropChange={setCrop}
         onZoomChange={setZoom}
-        onRotationChange={setRotation}
-        onPaddingColorChange={setPaddingColor}
+        onRotationChange={handleRotationChange}
+        onPaddingColorChange={handlePaddingColorChange}
         onCropComplete={handleCropComplete}
         onResetEdits={handleResetEdits}
         onAnalyze={handleAnalyze}
