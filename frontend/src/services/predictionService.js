@@ -1,13 +1,62 @@
 import { ENDPOINTS } from '../config/api';
 
+const NAMED_GRADE_KEYS = [
+  ['0', 'no_dr', 'No DR', 'grade_0'],
+  ['1', 'mild', 'Mild NPDR', 'grade_1'],
+  ['2', 'moderate', 'Moderate NPDR', 'grade_2'],
+  ['3', 'severe', 'Severe NPDR', 'grade_3'],
+  ['4', 'proliferative', 'Proliferative DR', 'grade_4'],
+];
+
+/**
+ * Normalise les scores des 5 classes renvoyés par le backend sous forme de
+ * tableau [{ grade: 0..4, score: number }] quel que soit le format (tableau ou objet).
+ * Retourne null si l'API n'expose pas encore la distribution complète.
+ *
+ * @param {unknown} rawScores
+ * @returns {Array<{ grade: number, score: number }> | null}
+ */
+export function normalizePredictionScores(rawScores) {
+  if (!rawScores) {
+    return null;
+  }
+
+  if (Array.isArray(rawScores) && rawScores.length === 5) {
+    const parsed = rawScores.map((val, idx) => ({
+      grade: idx,
+      score: Number(val),
+    }));
+    if (parsed.every((item) => Number.isFinite(item.score))) {
+      return parsed;
+    }
+    return null;
+  }
+
+  if (typeof rawScores === 'object') {
+    const parsed = NAMED_GRADE_KEYS.map((aliases, idx) => {
+      const matchedKey = aliases.find((key) =>
+        Object.prototype.hasOwnProperty.call(rawScores, key)
+      );
+      const value = matchedKey !== undefined ? Number(rawScores[matchedKey]) : NaN;
+      return { grade: idx, score: value };
+    });
+
+    if (parsed.every((item) => Number.isFinite(item.score))) {
+      return parsed;
+    }
+  }
+
+  return null;
+}
+
 /**
  * Envoie une image du fond d'œil préparée vers l'endpoint FastAPI /predict.
- * Réponse JSON attendue : { grade: number, confidence: number }
+ * Réponse JSON attendue : { grade: number, confidence: number, scores?: number[] | object }
  *
  * @param {Blob|File} imageBlob - Image recadrée et orientée prête pour l'inférence.
  * @param {string} [filename='fundus-processed.jpg'] - Nom du fichier pour l'envoi multipart.
  * @param {string} [token] - Jeton Bearer de session médecin.
- * @returns {Promise<{ grade: number, confidence: number }>}
+ * @returns {Promise<{ grade: number, confidence: number, scores: Array<{ grade: number, score: number }> | null, inferenceTime: number | null }>}
  */
 export async function predictRetinopathy(
   imageBlob,
@@ -80,8 +129,17 @@ export async function predictRetinopathy(
     );
   }
 
+  const rawScores = data.scores ?? data.probabilities ?? data.class_scores ?? null;
+  const scores = normalizePredictionScores(rawScores);
+
+  const rawTime = data.inference_time ?? data.processing_time ?? null;
+  const inferenceTime =
+    typeof rawTime === 'number' && Number.isFinite(rawTime) ? rawTime : null;
+
   return {
     grade: data.grade,
     confidence: data.confidence,
+    scores,
+    inferenceTime,
   };
 }
