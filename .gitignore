@@ -46,3 +46,9 @@ __pycache__/
 htmlcov/
 *.egg-info/
 .mypy_cache/.venv-old/
+
+# Local dataset archive
+/backend/test_data/IDRiD.zip
+
+# Python virtual environments
+.venv/
