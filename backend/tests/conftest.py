@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from unittest.mock import Mock
 
 from app.core.config import DEMO_DOCTOR_EMAIL, DEMO_DOCTOR_PASSWORD
 from app.db.database import init_db
@@ -29,3 +30,28 @@ def auth_headers() -> dict[str, str]:
     assert response.status_code == 200
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+
+@pytest.fixture
+def mock_retinal_filter(monkeypatch):
+    monkeypatch.setattr(
+        app.state,
+        "retinal_filter_ready",
+        True,
+        raising=False
+    )
+
+    validator = Mock(
+        return_value={
+            "status": "retinal",
+            "retinal_score": 0.99
+        }
+    )
+
+    monkeypatch.setattr(
+        "app.main.validate_retinal_image",
+        validator
+    )
+
+    return validator

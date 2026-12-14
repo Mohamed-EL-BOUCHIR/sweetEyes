@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 import logging
 
-from fastapi import FastAPI, UploadFile, File, Depends
+from fastapi import FastAPI, UploadFile, File, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
@@ -14,6 +14,11 @@ from app.schemas.prediction import PredictionResponse
 from app.services.image_service import validate_image
 from app.services.prediction_service import PredictionService
 
+from retinal_filter.retinal_validator import (
+    load_validator,
+    validate_retinal_image
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +28,21 @@ prediction_service = PredictionService()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+
+    app.state.retinal_filter_ready = False
+
+    try:
+        logger.info("Loading retinal filter...")
+
+        await run_in_threadpool(load_validator)
+
+        app.state.retinal_filter_ready = True
+
+        logger.info("Retinal filter loaded successfully")
+
+    except Exception:
+        logger.exception("Failed to load retinal filter")
+
     try:
         logger.info("Loading AI model...")
 
@@ -39,8 +59,9 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        app.state.retinal_filter_ready = False
         prediction_service.model = None
-        logger.info("AI model released")
+        logger.info("AI services stopped")
 
 
 app = FastAPI(
@@ -81,7 +102,51 @@ async def predict(
 ):
     validated_image = await validate_image(image)
 
+
+    if not getattr(app.state, "retinal_filter_ready", False):
+        raise HTTPException(
+            status_code=503,
+            detail="Retinal filter unavailable"
+        )
+
+    try:
+        validation = await run_in_threadpool(
+            validate_retinal_image,
+            validated_image.original_bytes
+        )
+
+        status = validation["status"]
+
+    except Exception:
+        logger.exception("Retinal image filtering failed")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Retinal filter failed"
+        )
+
+    if status == "non_retinal":
+        raise HTTPException(
+            status_code=422,
+            detail="Non-retinal image detected"
+        )
+
+    if status == "uncertain":
+        raise HTTPException(
+            status_code=422,
+            detail="Uncertain retinal image. Upload another image."
+        )
+
+
+    if status != "retinal":
+        logger.error("Unexpected retinal filter status")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Invalid retinal filter response"
+        )
+
     return await run_in_threadpool(
         service.predict,
-        validated_image
+        validated_image.image
     )
