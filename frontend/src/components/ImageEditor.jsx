@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import {
+  FileWarning,
   ImagePlus,
   Microscope,
   RefreshCw,
@@ -24,6 +25,7 @@ export default function ImageEditor({
   paddingColor,
   isAnalyzing,
   fileError,
+  fileInputRef: externalFileInputRef,
   onFileSelected,
   onCropChange,
   onZoomChange,
@@ -33,13 +35,16 @@ export default function ImageEditor({
   onResetEdits,
   onAnalyze,
 }) {
-  const fileInputRef = useRef(null);
+  const internalFileInputRef = useRef(null);
+  const fileInputRef = externalFileInputRef || internalFileInputRef;
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputId = useId();
   const zoomInputId = useId();
 
   const triggerFilePicker = () => {
-    fileInputRef.current?.click();
+    if (!isAnalyzing) {
+      fileInputRef.current?.click();
+    }
   };
 
   const handleFileInputChange = (event) => {
@@ -53,6 +58,9 @@ export default function ImageEditor({
   const handleDrop = (event) => {
     event.preventDefault();
     setIsDragOver(false);
+    if (isAnalyzing) {
+      return;
+    }
     const file = event.dataTransfer.files?.[0];
     if (file) {
       onFileSelected(file);
@@ -61,7 +69,9 @@ export default function ImageEditor({
 
   const handleDragOver = (event) => {
     event.preventDefault();
-    setIsDragOver(true);
+    if (!isAnalyzing) {
+      setIsDragOver(true);
+    }
   };
 
   const handleDragLeave = () => {
@@ -95,14 +105,31 @@ export default function ImageEditor({
         ref={fileInputRef}
         id={fileInputId}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,.jpg,.jpeg,.png,.jfif"
         className="visually-hidden"
         onChange={handleFileInputChange}
       />
 
       {fileError && (
         <div role="alert" className={styles.validationError}>
-          {fileError}
+          <FileWarning
+            size={18}
+            className={styles.validationErrorIcon}
+            aria-hidden="true"
+          />
+          <div className={styles.validationErrorBody}>
+            <p className={styles.validationErrorTitle}>Fichier non accepté</p>
+            <p className={styles.validationErrorMessage}>{fileError}</p>
+          </div>
+          <button
+            type="button"
+            className={styles.validationRetryBtn}
+            onClick={triggerFilePicker}
+            disabled={isAnalyzing}
+          >
+            <Upload size={14} aria-hidden="true" />
+            Choisir un autre fichier
+          </button>
         </div>
       )}
 
@@ -119,9 +146,9 @@ export default function ImageEditor({
             <ImagePlus size={28} />
           </span>
           <p className={styles.dropzoneText}>
-            Sélectionnez ou déposez une image du fond d&apos;œil (JPEG, PNG ou
-            WebP) pour la recadrer au format 224 x 224, l&apos;orienter et
-            l&apos;analyser.
+            Sélectionnez ou déposez une photographie du fond d&apos;œil (formats{' '}
+            <strong>JPEG ou PNG</strong>, 10 Mo max.) pour la recadrer en 224 x
+            224 et l&apos;analyser.
           </p>
           <button
             type="button"
@@ -138,6 +165,7 @@ export default function ImageEditor({
             className={styles.stage}
             role="region"
             aria-label="Éditeur interactif de recadrage du fond d'œil 224 par 224"
+            aria-busy={isAnalyzing}
           >
             <Cropper
               image={imageSrc}
@@ -155,6 +183,12 @@ export default function ImageEditor({
                 containerStyle: { backgroundColor: stageBackground },
               }}
             />
+            {isAnalyzing && (
+              <div className={styles.stageOverlay} role="status" aria-live="polite">
+                <span className={styles.stageSpinner} aria-hidden="true" />
+                <span>Analyse en cours...</span>
+              </div>
+            )}
           </div>
 
           <div className={styles.controlsGrid}>
@@ -262,8 +296,17 @@ export default function ImageEditor({
               onClick={onAnalyze}
               disabled={isAnalyzing}
             >
-              <Microscope size={18} aria-hidden="true" />
-              {isAnalyzing ? 'Analyse en cours...' : 'Analyser'}
+              {isAnalyzing ? (
+                <>
+                  <span className={styles.buttonSpinner} aria-hidden="true" />
+                  <span>Analyse en cours...</span>
+                </>
+              ) : (
+                <>
+                  <Microscope size={18} aria-hidden="true" />
+                  <span>Analyser</span>
+                </>
+              )}
             </button>
           </div>
         </>
