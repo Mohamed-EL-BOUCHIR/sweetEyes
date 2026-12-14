@@ -94,7 +94,11 @@ def test_prediction_service():
     assert result.confidence == 0.95
 
 
-def test_prediction_endpoint(mock_prediction_service, auth_headers):
+def test_prediction_endpoint(
+    mock_prediction_service,
+    auth_headers,
+    mock_retinal_filter
+):
 
     response = upload_test_image(auth_headers)
 
@@ -106,7 +110,10 @@ def test_prediction_endpoint(mock_prediction_service, auth_headers):
     }
 
 
-def test_model_unavailable(auth_headers):
+def test_model_unavailable(
+    auth_headers,
+    mock_retinal_filter
+):
 
     app.dependency_overrides[get_prediction_service] = (
         lambda: PredictionService()
@@ -122,7 +129,10 @@ def test_model_unavailable(auth_headers):
         app.dependency_overrides.pop(get_prediction_service, None)
 
 
-def test_inference_failure(auth_headers):
+def test_inference_failure(
+    auth_headers,
+    mock_retinal_filter
+):
 
     app.dependency_overrides[get_prediction_service] = (
         lambda: PredictionService(FailingModel())
@@ -138,7 +148,10 @@ def test_inference_failure(auth_headers):
         app.dependency_overrides.pop(get_prediction_service, None)
 
 
-def test_invalid_prediction(auth_headers):
+def test_invalid_prediction(
+    auth_headers,
+    mock_retinal_filter
+):
 
     app.dependency_overrides[get_prediction_service] = (
         lambda: PredictionService(InvalidModel())

@@ -1,13 +1,20 @@
 from fastapi import UploadFile, HTTPException
 from PIL import Image, UnidentifiedImageError
+from dataclasses import dataclass
 from io import BytesIO
+
+
+@dataclass
+class ValidatedImage:
+    original_bytes: bytes
+    image: Image.Image
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
 ALLOWED_FORMATS = {"JPEG", "PNG"}
 MAX_PIXELS = 20_000_000
 
 
-async def validate_image(file: UploadFile):
+async def validate_image(file: UploadFile) -> ValidatedImage:
 
     contents = await file.read(MAX_FILE_SIZE + 1)
 
@@ -40,7 +47,10 @@ async def validate_image(file: UploadFile):
 
             img.load()
 
-            return img.convert("RGB")
+            return ValidatedImage(
+                original_bytes=contents,
+                image=img.convert("RGB")
+            )
 
     except (UnidentifiedImageError, OSError, ValueError,
             Image.DecompressionBombError):

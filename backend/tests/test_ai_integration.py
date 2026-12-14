@@ -3,6 +3,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 from fastapi.testclient import TestClient
+from pathlib import Path
 
 from app.main import app
 from app.models.efficientnet_model import EfficientNetModel
@@ -27,10 +28,13 @@ def test_real_model_prediction():
 
 
 def test_real_api_prediction(auth_headers):
-    image = Image.new("RGB", (224, 224))
 
-    buffer = BytesIO()
-    image.save(buffer, format="PNG")
+    image_path = (
+        Path(__file__).resolve().parents[1]
+        / "test_data"
+        / "images"
+        / "IDRiD_030.jpg"
+    )
 
     with TestClient(app) as client:
         response = client.post(
@@ -38,9 +42,9 @@ def test_real_api_prediction(auth_headers):
             headers=auth_headers,
             files={
                 "image": (
-                    "test.png",
-                    buffer.getvalue(),
-                    "image/png"
+                    image_path.name,
+                    image_path.read_bytes(),
+                    "image/jpeg"
                 )
             }
         )
