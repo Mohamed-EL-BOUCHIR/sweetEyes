@@ -43,9 +43,25 @@
   gap: var(--space-3);
   padding: var(--space-4);
   background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-warm);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
-  font-weight: 500;
+}
+
+.loadingTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.loadingTitle {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.loadingSubtitle {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
 }
 
 .spinner {
@@ -75,14 +91,75 @@
   color: var(--color-error-text);
 }
 
+.warningBox {
+  background-color: var(--color-severity-moderate-bg);
+  border-color: var(--color-severity-moderate-border);
+  color: var(--color-severity-moderate-text);
+}
+
 .errorIcon {
   flex-shrink: 0;
   margin-block-start: 0.125rem;
 }
 
+.errorContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .errorTitle {
+  margin: 0;
   font-weight: 600;
-  margin-block-end: var(--space-1);
+  font-size: 0.9375rem;
+}
+
+.errorMessage {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.errorPrimaryBtn,
+.errorSecondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.errorPrimaryBtn {
+  border: 1px solid currentColor;
+  background-color: rgb(0 0 0 / 0.45);
+  color: inherit;
+}
+
+.errorPrimaryBtn:hover {
+  background-color: rgb(0 0 0 / 0.7);
+}
+
+.errorSecondaryBtn {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.errorSecondaryBtn:hover {
+  background-color: var(--color-bg-subtle);
 }
 
 .resultsStack {

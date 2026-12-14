@@ -1,10 +1,15 @@
 import {
   AlertCircle,
+  AlertTriangle,
   BarChart3,
   CheckCircle2,
   Clock,
+  EyeOff,
+  FileWarning,
   Info,
+  RotateCw,
   ShieldAlert,
+  Upload,
 } from 'lucide-react';
 import { getGradeInfo } from '../constants/drGrades';
 import styles from './AnalysisResult.module.css';
@@ -35,6 +40,23 @@ function SeverityIcon({ severity }) {
   return <ShieldAlert size={22} aria-hidden="true" />;
 }
 
+function ErrorKindIcon({ kind }) {
+  if (kind === 'non_retinal') {
+    return <EyeOff size={20} className={styles.errorIcon} aria-hidden="true" />;
+  }
+  if (kind === 'uncertain_retinal') {
+    return (
+      <AlertTriangle size={20} className={styles.errorIcon} aria-hidden="true" />
+    );
+  }
+  if (kind === 'invalid_file') {
+    return (
+      <FileWarning size={20} className={styles.errorIcon} aria-hidden="true" />
+    );
+  }
+  return <AlertCircle size={20} className={styles.errorIcon} aria-hidden="true" />;
+}
+
 function formatScorePercent(value) {
   const numeric = Number(value);
   if (Number.isNaN(numeric)) {
@@ -44,12 +66,41 @@ function formatScorePercent(value) {
   return Math.min(100, Math.max(0, percent));
 }
 
-export default function AnalysisResult({ isLoading, error, result }) {
+function normalizeError(error) {
+  if (!error) {
+    return null;
+  }
+  if (typeof error === 'string') {
+    return {
+      kind: 'generic',
+      title: 'Analyse indisponible',
+      message: error,
+      canRetry: true,
+    };
+  }
+  return {
+    kind: error.kind || 'generic',
+    title: error.title || 'Analyse indisponible',
+    message: error.message || "Une erreur est survenue lors de l'analyse.",
+    canRetry: error.canRetry !== false,
+  };
+}
+
+export default function AnalysisResult({
+  isLoading,
+  error,
+  result,
+  hasImage = false,
+  onRetry,
+  onReplaceImage,
+}) {
   const gradeInfo = result ? getGradeInfo(result.grade) : null;
   const confidencePct = result ? formatScorePercent(result.confidence) : 0;
   const hasDetailedScores = Boolean(
     result?.scores && Array.isArray(result.scores) && result.scores.length === 5
   );
+  const parsedError = normalizeError(error);
+  const isWarningKind = parsedError?.kind === 'uncertain_retinal';
 
   return (
     <section className={styles.card} aria-labelledby="results-heading">
@@ -57,34 +108,73 @@ export default function AnalysisResult({ isLoading, error, result }) {
         <h2 id="results-heading" className={styles.sectionTitle}>
           2. Résultat de l&apos;évaluation
         </h2>
-        {!isLoading && !error && result?.inferenceTime !== null && result?.inferenceTime !== undefined && (
-          <span className={styles.timeBadge}>
-            <Clock size={14} aria-hidden="true" />
-            <span>{result.inferenceTime.toFixed(2)} s</span>
-          </span>
-        )}
+        {!isLoading &&
+          !parsedError &&
+          result?.inferenceTime !== null &&
+          result?.inferenceTime !== undefined && (
+            <span className={styles.timeBadge}>
+              <Clock size={14} aria-hidden="true" />
+              <span>{result.inferenceTime.toFixed(2)} s</span>
+            </span>
+          )}
       </div>
 
       {isLoading && (
         <div className={styles.loadingBox} role="status" aria-live="polite">
           <span className={styles.spinner} aria-hidden="true" />
-          <span>
-            Envoi de l&apos;image préparée vers EfficientNetB0 (fine-tuned)...
-          </span>
-        </div>
-      )}
-
-      {!isLoading && error && (
-        <div className={styles.errorBox} role="alert">
-          <AlertCircle size={20} className={styles.errorIcon} aria-hidden="true" />
-          <div>
-            <p className={styles.errorTitle}>Analyse indisponible</p>
-            <p>{error}</p>
+          <div className={styles.loadingTextGroup}>
+            <span className={styles.loadingTitle}>
+              Analyse de l&apos;image rétinienne en cours...
+            </span>
+            <span className={styles.loadingSubtitle}>
+              Validation technique, filtrage rétinien et inférence
+              EfficientNetB0 (fine-tuned).
+            </span>
           </div>
         </div>
       )}
 
-      {!isLoading && !error && result && gradeInfo && (
+      {!isLoading && parsedError && (
+        <div
+          className={`${styles.errorBox} ${
+            isWarningKind ? styles.warningBox : ''
+          }`}
+          role="alert"
+        >
+          <ErrorKindIcon kind={parsedError.kind} />
+          <div className={styles.errorContent}>
+            <p className={styles.errorTitle}>{parsedError.title}</p>
+            <p className={styles.errorMessage}>{parsedError.message}</p>
+
+            {(onReplaceImage || (onRetry && hasImage && parsedError.canRetry)) && (
+              <div className={styles.errorActions}>
+                {onReplaceImage && (
+                  <button
+                    type="button"
+                    className={styles.errorPrimaryBtn}
+                    onClick={onReplaceImage}
+                  >
+                    <Upload size={15} aria-hidden="true" />
+                    <span>Changer d&apos;image</span>
+                  </button>
+                )}
+                {onRetry && hasImage && parsedError.canRetry && (
+                  <button
+                    type="button"
+                    className={styles.errorSecondaryBtn}
+                    onClick={onRetry}
+                  >
+                    <RotateCw size={15} aria-hidden="true" />
+                    <span>Réessayer l&apos;analyse</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!isLoading && !parsedError && result && gradeInfo && (
         <div className={styles.resultsStack}>
           <div
             className={`${styles.resultBox} ${
@@ -162,7 +252,8 @@ export default function AnalysisResult({ isLoading, error, result }) {
                             aria-hidden="true"
                           />
                           <span>
-                            Stade {item.grade} — {info?.label || `Classe ${item.grade}`}
+                            Stade {item.grade} —{' '}
+                            {info?.label || `Classe ${item.grade}`}
                           </span>
                           {isPredicted && (
                             <span className={styles.predictedTag}>Prédit</span>
@@ -176,7 +267,9 @@ export default function AnalysisResult({ isLoading, error, result }) {
                       <div
                         className={styles.scoreTrack}
                         role="progressbar"
-                        aria-label={`Score pour le stade ${item.grade} (${info?.label || ''})`}
+                        aria-label={`Score pour le stade ${item.grade} (${
+                          info?.label || ''
+                        })`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round(pct)}
@@ -206,12 +299,12 @@ export default function AnalysisResult({ isLoading, error, result }) {
         </div>
       )}
 
-      {!isLoading && !error && result && !gradeInfo && (
+      {!isLoading && !parsedError && result && !gradeInfo && (
         <div className={styles.errorBox} role="alert">
           <AlertCircle size={20} className={styles.errorIcon} aria-hidden="true" />
-          <div>
+          <div className={styles.errorContent}>
             <p className={styles.errorTitle}>Stade inattendu</p>
-            <p>
+            <p className={styles.errorMessage}>
               Valeur reçue : &laquo; {String(result.grade)} &raquo; (attendu :
               un entier entre 0 et 4).
             </p>
@@ -219,7 +312,7 @@ export default function AnalysisResult({ isLoading, error, result }) {
         </div>
       )}
 
-      {!isLoading && !error && !result && (
+      {!isLoading && !parsedError && !result && (
         <p className={styles.placeholder}>
           Importez et préparez une image du fond d&apos;œil ci-dessus, puis
           cliquez sur <strong>Analyser</strong> pour afficher le stade de

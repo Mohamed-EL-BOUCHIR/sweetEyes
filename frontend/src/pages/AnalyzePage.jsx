@@ -9,10 +9,42 @@ import { predictRetinopathy } from '../services/predictionService';
 import { getCroppedRotatedBlob } from '../utils/imageProcessing';
 import styles from './AnalyzePage.module.css';
 
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+const ALLOWED_EXTENSIONS = /\.(jpe?g|png|jfif)$/i;
+
+function validateClientFile(file) {
+  if (!file) {
+    return 'Aucun fichier sélectionné.';
+  }
+
+  if (file.size === 0) {
+    return "Le fichier sélectionné est vide. Veuillez importer une photographie du fond d'œil valide.";
+  }
+
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    return `Le fichier sélectionné (${sizeMb} Mo) dépasse la limite maximale autorisée de 10 Mo.`;
+  }
+
+  const mime = (file.type || '').toLowerCase();
+  const hasAllowedMime = mime ? ALLOWED_MIME_TYPES.has(mime) : false;
+  const hasAllowedExt = ALLOWED_EXTENSIONS.test(file.name || '');
+
+  if (!hasAllowedMime && !(mime === '' && hasAllowedExt)) {
+    const detected = mime || file.name?.split('.').pop() || 'inconnu';
+    return `Format non pris en charge (${detected}). Veuillez sélectionner une image au format JPEG ou PNG.`;
+  }
+
+  return '';
+}
+
 export default function AnalyzePage() {
   const { token, handleSessionExpired } = useAuth();
   const navigate = useNavigate();
   const analysisRequestIdRef = useRef(0);
+  const fileInputRef = useRef(null);
+
   const [imageSrc, setImageSrc] = useState(null);
   const [fileName, setFileName] = useState('');
   const [fileError, setFileError] = useState('');
@@ -24,7 +56,7 @@ export default function AnalyzePage() {
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisError, setAnalysisError] = useState('');
+  const [analysisError, setAnalysisError] = useState(null);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -40,16 +72,15 @@ export default function AnalyzePage() {
   }, [imageSrc]);
 
   const handleFileSelected = (file) => {
-    if (!file.type || !file.type.startsWith('image/')) {
-      setFileError(
-        'Format de fichier invalide. Veuillez sélectionner une image (JPEG, PNG ou WebP).'
-      );
+    const validationMessage = validateClientFile(file);
+    if (validationMessage) {
+      setFileError(validationMessage);
       return;
     }
 
     analysisRequestIdRef.current += 1;
     setFileError('');
-    setAnalysisError('');
+    setAnalysisError(null);
     setResult(null);
     setCrop({ x: 0, y: 0 });
     setZoom(1);
@@ -65,6 +96,12 @@ export default function AnalyzePage() {
     setFileName(file.name);
   };
 
+  const handleReplaceImage = () => {
+    if (!isAnalyzing) {
+      fileInputRef.current?.click();
+    }
+  };
+
   const handleCropComplete = useCallback((_, pixels) => {
     setCroppedAreaPixels(pixels);
   }, []);
@@ -75,28 +112,32 @@ export default function AnalyzePage() {
     setZoom(1);
     setRotation(0);
     setPaddingColor('black');
-    setAnalysisError('');
+    setAnalysisError(null);
     setResult(null);
   };
 
   const handleRotationChange = (nextRotation) => {
     setRotation(nextRotation);
     setResult(null);
-    setAnalysisError('');
+    setAnalysisError(null);
   };
 
   const handlePaddingColorChange = (nextColor) => {
     setPaddingColor(nextColor);
     setResult(null);
-    setAnalysisError('');
+    setAnalysisError(null);
   };
 
   const handleAnalyze = async () => {
     if (!imageSrc || !croppedAreaPixels) {
       setResult(null);
-      setAnalysisError(
-        "Veuillez importer une image et attendre la fin de son chargement."
-      );
+      setAnalysisError({
+        kind: 'invalid_file',
+        title: 'Image non prête',
+        message:
+          "Veuillez importer une image et attendre la fin de son chargement avant de lancer l'analyse.",
+        canRetry: false,
+      });
       return;
     }
 
@@ -104,7 +145,7 @@ export default function AnalyzePage() {
     analysisRequestIdRef.current = requestId;
 
     setIsAnalyzing(true);
-    setAnalysisError('');
+    setAnalysisError(null);
     setResult(null);
 
     try {
@@ -133,11 +174,15 @@ export default function AnalyzePage() {
         navigate('/login', { replace: true });
         return;
       }
-      setAnalysisError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur inattendue est survenue lors de l'analyse."
-      );
+      setAnalysisError({
+        kind: err?.kind || 'generic',
+        title: err?.title || 'Analyse indisponible',
+        message:
+          err instanceof Error
+            ? err.message
+            : "Une erreur inattendue est survenue lors de l'analyse.",
+        canRetry: err?.canRetry !== false,
+      });
     } finally {
       if (analysisRequestIdRef.current === requestId) {
         setIsAnalyzing(false);
@@ -169,6 +214,7 @@ export default function AnalyzePage() {
         paddingColor={paddingColor}
         isAnalyzing={isAnalyzing}
         fileError={fileError}
+        fileInputRef={fileInputRef}
         onFileSelected={handleFileSelected}
         onCropChange={setCrop}
         onZoomChange={setZoom}
@@ -183,6 +229,9 @@ export default function AnalyzePage() {
         isLoading={isAnalyzing}
         error={analysisError}
         result={result}
+        hasImage={Boolean(imageSrc)}
+        onRetry={handleAnalyze}
+        onReplaceImage={handleReplaceImage}
       />
 
       <DisclaimerBanner />
