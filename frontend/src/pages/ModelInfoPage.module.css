@@ -1,0 +1,235 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.625rem, 3vw, 2.25rem);
+  color: var(--color-text-primary);
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 0;
+  max-inline-size: 62ch;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1.1875rem;
+  color: var(--color-text-primary);
+}
+
+.sectionTitle svg {
+  color: var(--color-brand);
+  flex-shrink: 0;
+}
+
+.specCard {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.specGrid {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.specRow {
+  display: grid;
+  grid-template-columns: minmax(11rem, 15rem) 1fr;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+  align-items: baseline;
+}
+
+.specRow:last-child {
+  border-block-end: none;
+  padding-block-end: 0;
+}
+
+.specRow:first-child {
+  padding-block-start: 0;
+}
+
+.specRow dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.specRow dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-primary);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.externalLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-brand-text);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.externalLink:hover {
+  text-decoration: underline;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  background-color: var(--color-bg-subtle);
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: var(--space-4);
+}
+
+.kpiCard {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kpiLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.kpiValue {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-brand-text);
+}
+
+.kpiHint {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.limitsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-4);
+}
+
+.limitCard {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.limitHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.limitIcon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+  margin-block-start: 0.15rem;
+}
+
+.limitTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.35;
+}
+
+.limitText {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.ctaRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.ctaButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-target-min);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  background-color: var(--color-brand);
+  color: var(--color-text-inverse);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  transition: background-color 0.15s ease;
+}
+
+.ctaButton:hover {
+  background-color: var(--color-brand-hover);
+}
+
+@media (max-width: 640px) {
+  .specRow {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+}

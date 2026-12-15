@@ -58,6 +58,16 @@ export default function Layout({ children }) {
                   Présentation
                 </NavLink>
               </li>
+              <li>
+                <NavLink
+                  to="/model"
+                  className={({ isActive }) =>
+                    `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                  }
+                >
+                  Modèle &amp; Limites
+                </NavLink>
+              </li>
               {!isInitializing && isAuthenticated && (
                 <>
                   <li>

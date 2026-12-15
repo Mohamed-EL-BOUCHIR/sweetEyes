@@ -1,0 +1,15 @@
+# Datasets and downloaded images
+dataset/
+image_packs/
+
+# Experimental model weights
+models/
+
+# Duplicate review files
+duplicate_review/
+dataset_near_duplicates.csv
+
+# Python cache
+__pycache__/
+*.pyc
+

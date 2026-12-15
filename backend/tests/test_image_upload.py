@@ -38,7 +38,11 @@ def mock_prediction_service():
     app.dependency_overrides.pop(get_prediction_service, None)
 
 
-def test_valid_image(mock_prediction_service, auth_headers):
+def test_valid_image(
+    mock_prediction_service,
+    auth_headers,
+    mock_retinal_filter
+):
 
     image = Image.new("RGB", (224, 224))
 
@@ -134,7 +138,11 @@ def test_missing_image(auth_headers):
     assert response.status_code == 422
 
 
-def test_valid_png(mock_prediction_service, auth_headers):
+def test_valid_png(
+    mock_prediction_service,
+    auth_headers,
+    mock_retinal_filter
+):
 
     image = Image.new("RGBA", (224, 224))
 

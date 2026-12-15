@@ -17,6 +17,14 @@ export const ENDPOINTS = {
 
 export const MODEL_INFO = {
   name: 'EfficientNetB0 (fine-tuned)',
+  displayName: 'Retinal Triage EfficientNet-B0',
+  source: 'manudaza/retinal-triage-efficientnetb0 (Hugging Face)',
+  sourceUrl: 'https://huggingface.co/manudaza/retinal-triage-efficientnetb0',
+  version: 'v1.0 — révision 69e8cfc (efficientnetb0_finetuned_patched.keras)',
+  license: 'CC BY-NC 4.0 (usage académique non commercial)',
+  framework: 'TensorFlow 2.21 / Keras 3',
+  retinalFilter:
+    'MobileNetV2 (filtrage pré-analyse : rétinienne / incertaine / non rétinienne)',
   architecture: 'EfficientNetB0 (ImageNet) + Dropout(0.3) + Dense(5, softmax)',
   inputShape: '224 x 224 x 3 RVB (preprocess_input)',
   outputClasses: 'ICDRSS 5 classes (Stades 0 à 4)',
@@ -27,5 +35,11 @@ export const MODEL_INFO = {
     grade3Recall: '0.690',
     grade0Recall: '0.952',
     grade4Recall: '0.455',
+  },
+  externalEvaluation: {
+    dataset: 'IDRiD (évaluation externe initiale : 15 images, 3 par stade)',
+    qwk: '0.8533',
+    accuracyWithinOneGrade: '93,3 %',
+    avgInferenceTime: '0,34 s (CPU)',
   },
 };

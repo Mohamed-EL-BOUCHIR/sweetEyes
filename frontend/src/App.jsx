@@ -5,6 +5,7 @@ import AuthProvider from './context/AuthProvider';
 import AnalyzePage from './pages/AnalyzePage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
+import ModelInfoPage from './pages/ModelInfoPage';
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/model" element={<ModelInfoPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route
               path="/analyze"

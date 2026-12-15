@@ -6,9 +6,30 @@
   gap: var(--space-4);
 }
 
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .sectionTitle {
   font-size: 1.25rem;
   color: var(--color-text-primary);
+}
+
+.timeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-warm);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
 }
 
 .placeholder {
@@ -22,9 +43,25 @@
   gap: var(--space-3);
   padding: var(--space-4);
   background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-warm);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
-  font-weight: 500;
+}
+
+.loadingTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.loadingTitle {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.loadingSubtitle {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
 }
 
 .spinner {
@@ -54,14 +91,81 @@
   color: var(--color-error-text);
 }
 
+.warningBox {
+  background-color: var(--color-severity-moderate-bg);
+  border-color: var(--color-severity-moderate-border);
+  color: var(--color-severity-moderate-text);
+}
+
 .errorIcon {
   flex-shrink: 0;
   margin-block-start: 0.125rem;
 }
 
+.errorContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .errorTitle {
+  margin: 0;
   font-weight: 600;
-  margin-block-end: var(--space-1);
+  font-size: 0.9375rem;
+}
+
+.errorMessage {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.errorPrimaryBtn,
+.errorSecondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.errorPrimaryBtn {
+  border: 1px solid currentColor;
+  background-color: rgb(0 0 0 / 0.45);
+  color: inherit;
+}
+
+.errorPrimaryBtn:hover {
+  background-color: rgb(0 0 0 / 0.7);
+}
+
+.errorSecondaryBtn {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.errorSecondaryBtn:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+.resultsStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .resultBox {
@@ -143,9 +247,188 @@
   block-size: 100%;
   background-color: currentColor;
   border-radius: var(--radius-full);
+  transition: inline-size 0.35s ease;
 }
 
 .description {
   font-size: 0.9375rem;
   line-height: 1.5;
+}
+
+/* Detailed 5-stage score breakdown */
+.scoresPanel {
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-warm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.scoresHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.scoresTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.scoresTitle svg {
+  color: var(--color-brand);
+}
+
+.scoresNote {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.scoresList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.scoreRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: var(--color-bg-warm);
+}
+
+.scoreRowPredicted {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-bg-subtle);
+}
+
+.scoreRowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.scoreLabel {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.scoreRowPredicted .scoreLabel {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.scoreDot {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.predictedTag {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+
+.scoreValue {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.scoreRowPredicted .scoreValue {
+  color: var(--color-text-primary);
+}
+
+.scoreTrack {
+  inline-size: 100%;
+  block-size: 0.45rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-border);
+  overflow: hidden;
+}
+
+.scoreFill {
+  block-size: 100%;
+  border-radius: var(--radius-full);
+  transition: inline-size 0.35s ease;
+}
+
+.barNone {
+  background-color: var(--color-severity-none-dot);
+}
+
+.barLow {
+  background-color: var(--color-severity-low-dot);
+}
+
+.barModerate {
+  background-color: var(--color-severity-moderate-dot);
+}
+
+.barHigh {
+  background-color: var(--color-severity-high-dot);
+}
+
+.barCritical {
+  background-color: var(--color-severity-critical-dot);
+}
+
+.scoresPendingNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  border: 1px dashed var(--color-border-warm);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.scoresPendingNote svg {
+  flex-shrink: 0;
+  margin-block-start: 0.1rem;
+  color: var(--color-brand);
+}
+
+.inlineCode {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-subtle);
+  padding: 0.05rem 0.3rem;
+  border-radius: var(--radius-sm);
 }
