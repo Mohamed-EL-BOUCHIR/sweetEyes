@@ -148,6 +148,8 @@ def get_doctor_by_token(token: str) -> DoctorProfile:
         )
 
     expires_at = datetime.fromisoformat(row["expires_at"])
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at <= datetime.now(timezone.utc):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -176,3 +178,17 @@ def revoke_session(token: str) -> None:
             """,
             (utc_now_iso(), token_hash),
         )
+
+
+def revoke_all_doctor_sessions(doctor_id: int) -> int:
+    """Revoke all active sessions belonging to a given doctor account."""
+    with db_session() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE sessions
+            SET revoked_at = ?
+            WHERE doctor_id = ? AND revoked_at IS NULL;
+            """,
+            (utc_now_iso(), doctor_id),
+        )
+        return cursor.rowcount
