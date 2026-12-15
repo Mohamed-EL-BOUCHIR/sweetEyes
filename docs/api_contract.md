@@ -88,3 +88,30 @@ Le modèle IA implémente l'interface `BaseModel` (`backend/app/models/base_mode
 ```python
 {"grade": 2, "confidence": 0.91}
 ```
+
+---
+
+## Authentification, Sessions & Règles d'accès (Sprint 3)
+
+### Endpoints d'authentification (`backend/app/routers/auth.py`)
+
+| Endpoint | Accès | Description |
+| :--- | :--- | :--- |
+| `POST /auth/login` | Public | Vérifie les identifiants (`email`, `password`), crée une session SQLite (`sessions`) avec TTL et renvoie un `access_token` Bearer. |
+| `POST /auth/logout` | Privé (`Bearer`) | Révoque immédiatement le jeton courant (`revoked_at`). |
+| `GET /auth/me` | Privé (`Bearer`) | Retourne le profil du médecin authentifié (`DoctorProfile`). |
+
+### Contrôle des sessions côté serveur (`backend/app/services/auth_service.py`)
+
+- Les jetons Bearer sont stockés sous forme de hash SHA-256 (`sessions.token_hash`).
+- Chaque route privée (`POST /predict`, `GET /auth/me`, `POST /auth/logout`) rejette :
+  - `401 Unauthorized` : en-tête `Authorization: Bearer <token>` absent, mal formé, jeton inconnu, session révoquée (`revoked_at != NULL`) ou expirée (`expires_at <= now`).
+  - `403 Forbidden` : compte médecin désactivé (`is_active == 0`).
+- `revoke_all_doctor_sessions(doctor_id)` permet de révoquer toutes les sessions actives d'un compte.
+
+### Règles d'accès préparées pour le Sprint 3 (`backend/app/core/dependencies.py`)
+
+| Rôle | Permissions |
+| :--- | :--- |
+| `doctor` | Accès uniquement aux dossiers patients, analyses et données rattachés à son propre `id` (`ensure_patient_record_access`, `ensure_doctor_account_access`, `get_accessible_doctor_id`). Tout accès inter-comptes renvoie `403 Forbidden`. |
+| `admin` | Accès complet aux routes réservées (`require_admin` / `require_roles("admin")`) et aux ressources de tous les médecins. |

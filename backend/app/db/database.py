@@ -115,8 +115,21 @@ DEFAULT_SEED_ACCOUNTS = [
 
 def seed_demo_doctor() -> None:
     """Insert the fictitious demonstration and team doctor accounts if they do not exist."""
+    accounts = list(DEFAULT_SEED_ACCOUNTS)
+    demo_email = DEMO_DOCTOR_EMAIL.strip().lower()
+    if all(email.strip().lower() != demo_email for email, *_ in accounts):
+        accounts.append(
+            (
+                demo_email,
+                DEMO_DOCTOR_NAME,
+                DEMO_DOCTOR_SPECIALTY,
+                "doctor",
+                DEMO_DOCTOR_PASSWORD,
+            )
+        )
+
     with db_session() as conn:
-        for email, full_name, specialty, role, password in DEFAULT_SEED_ACCOUNTS:
+        for email, full_name, specialty, role, password in accounts:
             normalized_email = email.strip().lower()
             existing = conn.execute(
                 "SELECT id FROM doctors WHERE email = ?;",
