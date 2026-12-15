@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -7,13 +6,11 @@ import {
   Clock,
   EyeOff,
   FileWarning,
-  GraduationCap,
   Info,
   RotateCw,
   ShieldAlert,
   Upload,
 } from 'lucide-react';
-import { MODEL_INFO } from '../config/api';
 import { getGradeInfo } from '../constants/drGrades';
 import styles from './AnalysisResult.module.css';
 
@@ -299,31 +296,6 @@ export default function AnalysisResult({
               </span>
             </p>
           )}
-
-          <aside
-            className={styles.prototypeDisclaimer}
-            aria-label="Avertissement prototype académique"
-          >
-            <GraduationCap
-              size={17}
-              className={styles.prototypeIcon}
-              aria-hidden="true"
-            />
-            <div className={styles.prototypeBody}>
-              <p className={styles.prototypeTitle}>
-                Prototype académique — résultat indicatif uniquement
-              </p>
-              <p className={styles.prototypeText}>
-                Prédiction générée par{' '}
-                <strong>{MODEL_INFO.displayName}</strong> ({MODEL_INFO.version}
-                ). Ce résultat ne constitue pas un diagnostic médical et doit
-                être vérifié par un ophtalmologue.{' '}
-                <Link to="/model" className={styles.prototypeLink}>
-                  Consulter la source et les limites du modèle
-                </Link>
-              </p>
-            </div>
-          </aside>
         </div>
       )}
 

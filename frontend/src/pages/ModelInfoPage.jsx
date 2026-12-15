@@ -214,7 +214,7 @@ export default function ModelInfoPage() {
         </div>
       </section>
 
-      <DisclaimerBanner />
+      <DisclaimerBanner showDetailsLink={false} />
 
       <div className={styles.ctaRow}>
         <Link to="/analyze" className={styles.ctaButton}>
