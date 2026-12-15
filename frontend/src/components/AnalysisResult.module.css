@@ -432,3 +432,50 @@
   padding: 0.05rem 0.3rem;
   border-radius: var(--radius-sm);
 }
+
+.prototypeDisclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-warm);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+}
+
+.prototypeIcon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+  margin-block-start: 0.15rem;
+}
+
+.prototypeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.prototypeTitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.prototypeText {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.prototypeLink {
+  color: var(--color-brand-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.prototypeLink:hover {
+  text-decoration: underline;
+}
