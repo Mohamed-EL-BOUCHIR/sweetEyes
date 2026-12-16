@@ -31,12 +31,15 @@ Permet de vérifier que le serveur FastAPI est bien démarré.
 
 ### 2. Prédiction de la rétinopathie diabétique — `POST /predict`
 
-Reçoit une photographie du fond d'œil, valide le fichier, exécute l'inférence du modèle IA et renvoie le stade estimé ainsi que son score de confiance.
+Reçoit une photographie du fond d'œil d'un médecin authentifié, applique la validation technique du fichier, vérifie qu'il s'agit bien d'une image rétinienne via le filtre **MobileNetV2**, exécute l'inférence **EfficientNet-B0** et renvoie le stade estimé ainsi que son score de confiance.
 
+- **Authentification** : obligatoire (`Authorization: Bearer <access_token>`)
 - **Content-Type** : `multipart/form-data`
 - **Champ fichier obligatoire** : `image`
 
-#### Règles de validation d'image (`backend/app/services/image_service.py`)
+#### Pipeline de validation en 2 étapes
+
+1. **Validation technique (`backend/app/services/image_service.py`)** :
 
 | Contrainte | Règle | Code HTTP en cas d'échec |
 | :--- | :--- | :--- |
@@ -46,6 +49,14 @@ Reçoit une photographie du fond d'œil, valide le fichier, exécute l'inférenc
 | Résolution maximale | `20 000 000` pixels | `413 Content Too Large` (`"Image dimensions are too large"`) |
 | Formats autorisés | `JPEG`, `PNG` | `415 Unsupported Media Type` (`"Unsupported image format"`) |
 | Conversion interne | `RGB` avant inférence | — |
+
+2. **Filtrage intelligent rétinien (`backend/retinal_filter/retinal_validator.py` — MobileNetV2)** :
+
+| Statut retourné | Seuil (`filter_thresholds.json`) | Comportement API |
+| :--- | :--- | :--- |
+| `retinal` | `score >= 0.93` | L'image est transmise à `EfficientNet-B0` |
+| `uncertain` | `0.10 < score < 0.93` | `422 Unprocessable Entity` (`"Uncertain retinal image. Upload another image."`) |
+| `non_retinal` | `score <= 0.10` | `422 Unprocessable Entity` (`"Non-retinal image detected"`) |
 
 #### Réponse attendue par le Frontend (`200 OK`)
 
@@ -65,16 +76,18 @@ Contrat consommé par `frontend/src/services/predictionService.js` et défini pa
   - `3` : Sévère
   - `4` : Proliférante
 - `confidence` (`float`) : nombre décimal compris entre `0.0` et `1.0`
-
-> **Note d'intégration :** tant que le modèle IA n'est pas encore chargé dans le service de prédiction, l'endpoint peut renvoyer `503 Service Unavailable` (`"AI model is not available"`).
+- `scores` *(optionnel — prêt côté Frontend pour `SCRUM-61` / `SCRUM-67`)* : tableau de 5 scores Softmax `[p0, p1, p2, p3, p4]` ou objet par classe.
+- `inference_time` *(optionnel)* : durée d'inférence en secondes.
 
 #### Autres codes d'erreur possibles
 
 | Code HTTP | Signification | Exemple de réponse |
 | :--- | :--- | :--- |
-| `422` | Champ `image` manquant dans la requête | Erreur de validation FastAPI |
+| `401` | Jeton absent, invalide, révoqué ou expiré | `{"detail": "Authentication credentials were not provided"}` |
+| `403` | Compte médecin désactivé | `{"detail": "Doctor account is inactive"}` |
+| `422` | Champ `image` manquant, image non rétinienne ou incertaine | `{"detail": "Non-retinal image detected"}` |
 | `500` | Erreur interne lors de l'inférence IA | `{"detail": "AI prediction failed"}` |
-| `503` | Modèle IA non chargé / indisponible | `{"detail": "AI model is not available"}` |
+| `503` | Filtre rétinien ou modèle IA indisponible | `{"detail": "Retinal filter unavailable"}` / `{"detail": "AI model is not available"}` |
 
 ---
 
