@@ -18,7 +18,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .brand {
@@ -37,6 +37,29 @@
   align-items: center;
   justify-content: center;
   color: var(--color-brand);
+}
+
+.menuToggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--touch-target-min);
+  min-block-size: var(--touch-target-min);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.menuToggle:hover {
+  background-color: var(--color-bg-subtle);
+  border-color: var(--color-brand);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
 }
 
 .navList {
@@ -85,6 +108,7 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
   font-weight: 500;
+  max-inline-size: 100%;
 }
 
 .doctorPill svg {
@@ -92,9 +116,16 @@
   flex-shrink: 0;
 }
 
+.doctorName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .logoutButton {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   min-block-size: var(--touch-target-min);
   padding-inline: var(--space-3);
@@ -118,6 +149,7 @@
 .loginLink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   min-block-size: var(--touch-target-min);
   padding-inline: var(--space-4);
@@ -144,6 +176,10 @@
   padding-inline: var(--space-4);
 }
 
+.main:focus {
+  outline: none;
+}
+
 .footer {
   max-inline-size: var(--container-max);
   inline-size: 100%;
@@ -156,4 +192,39 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .menuToggle {
+    display: inline-flex;
+  }
+
+  .nav {
+    display: none;
+    inline-size: 100%;
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .navOpen {
+    display: block;
+  }
+
+  .navList {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .navLink,
+  .doctorPill,
+  .logoutButton,
+  .loginLink {
+    inline-size: 100%;
+    justify-content: flex-start;
+  }
+
+  .main {
+    padding-block: var(--space-6);
+  }
 }

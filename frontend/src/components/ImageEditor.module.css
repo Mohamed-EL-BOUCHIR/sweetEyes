@@ -23,6 +23,8 @@
   font-size: 0.875rem;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  max-inline-size: 100%;
 }
 
 .dropzone {
@@ -259,7 +261,7 @@
 
 .validationErrorBody {
   flex: 1;
-  min-inline-size: 14rem;
+  min-inline-size: min(100%, 12rem);
 }
 
 .validationErrorTitle {
@@ -295,7 +297,31 @@
 }
 
 @media (max-width: 640px) {
-  .wrapper {
-    padding: var(--space-4);
+  .dropzone {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .uploadButton {
+    inline-size: 100%;
+  }
+
+  .footerActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .footerActions .buttonRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analyzeButton {
+    inline-size: 100%;
+  }
+
+  .validationRetryBtn {
+    inline-size: 100%;
+    justify-content: center;
+    min-block-size: var(--touch-target-min);
   }
 }

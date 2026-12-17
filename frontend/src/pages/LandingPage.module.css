@@ -201,6 +201,7 @@
   padding-block: var(--space-3);
   text-align: start;
   border-block-end: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
 }
 
 .specTable th {
@@ -219,5 +220,44 @@
   .hero {
     grid-template-columns: 1fr;
     padding: var(--space-6);
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    gap: var(--space-8);
+  }
+
+  .hero {
+    padding: var(--space-5);
+    gap: var(--space-6);
+  }
+
+  .ctaButton {
+    inline-size: 100%;
+  }
+
+  .editorialGrid {
+    gap: var(--space-8);
+  }
+
+  .specTable,
+  .specTable tbody,
+  .specTable tr,
+  .specTable th,
+  .specTable td {
+    display: block;
+    inline-size: 100%;
+  }
+
+  .specTable tr {
+    padding-block: var(--space-3);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .specTable th,
+  .specTable td {
+    padding-block: 0.15rem;
+    border-block-end: none;
   }
 }

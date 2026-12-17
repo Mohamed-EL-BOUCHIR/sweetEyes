@@ -4,6 +4,13 @@
   html {
     box-sizing: border-box;
     -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: inherit;
   }
 
   body,
@@ -41,6 +48,7 @@
     color: var(--color-text-primary);
     background-color: var(--color-bg-page);
     min-block-size: 100dvh;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

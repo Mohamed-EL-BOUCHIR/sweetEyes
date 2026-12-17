@@ -80,7 +80,7 @@ export default function LandingPage() {
               <span className={styles.stepIndex}>01</span>
               <span className={styles.stepBody}>
                 <strong>Importer une image :</strong> Sélectionnez une
-                photographie rétinienne (JPEG, PNG ou WebP) depuis votre poste.
+                photographie rétinienne (JPEG ou PNG) depuis votre poste.
               </span>
             </li>
             <li className={styles.stepItem}>
