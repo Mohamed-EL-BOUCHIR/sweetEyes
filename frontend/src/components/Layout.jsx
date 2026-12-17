@@ -13,6 +13,7 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [location.pathname]);
 
   useEffect(() => {
