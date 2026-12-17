@@ -228,8 +228,18 @@
 }
 
 @media (max-width: 640px) {
+  .specCard,
+  .limitCard {
+    padding: var(--space-4);
+  }
+
   .specRow {
     grid-template-columns: 1fr;
     gap: var(--space-1);
+  }
+
+  .ctaButton {
+    inline-size: 100%;
+    justify-content: center;
   }
 }

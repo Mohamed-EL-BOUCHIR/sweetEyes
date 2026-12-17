@@ -432,3 +432,27 @@
   padding: 0.05rem 0.3rem;
   border-radius: var(--radius-sm);
 }
+
+@media (max-width: 520px) {
+  .resultBox,
+  .scoresPanel {
+    padding: var(--space-4);
+  }
+
+  .gradeHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .errorActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .errorPrimaryBtn,
+  .errorSecondaryBtn {
+    inline-size: 100%;
+    justify-content: center;
+    min-block-size: var(--touch-target-min);
+  }
+}

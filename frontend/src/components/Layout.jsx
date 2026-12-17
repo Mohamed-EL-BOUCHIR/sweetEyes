@@ -1,5 +1,6 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogIn, LogOut, UserCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LogIn, LogOut, Menu, UserCheck, X } from 'lucide-react';
 import { MODEL_INFO } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
 import styles from './Layout.module.css';
@@ -7,8 +8,28 @@ import styles from './Layout.module.css';
 export default function Layout({ children }) {
   const { doctor, isAuthenticated, isInitializing, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
+      return undefined;
+    }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   const handleLogout = async () => {
+    setIsMobileMenuOpen(false);
     await logout();
     navigate('/login', { replace: true });
   };
@@ -45,7 +66,32 @@ export default function Layout({ children }) {
             <span>Sweet Eyes</span>
           </Link>
 
-          <nav aria-label="Navigation principale">
+          <button
+            type="button"
+            className={styles.menuToggle}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="primary-navigation"
+            aria-label={
+              isMobileMenuOpen
+                ? 'Fermer le menu de navigation'
+                : 'Ouvrir le menu de navigation'
+            }
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+          >
+            {isMobileMenuOpen ? (
+              <X size={20} aria-hidden="true" />
+            ) : (
+              <Menu size={20} aria-hidden="true" />
+            )}
+          </button>
+
+          <nav
+            id="primary-navigation"
+            aria-label="Navigation principale"
+            className={`${styles.nav} ${
+              isMobileMenuOpen ? styles.navOpen : ''
+            }`}
+          >
             <ul className={styles.navList}>
               <li>
                 <NavLink
@@ -82,7 +128,9 @@ export default function Layout({ children }) {
                   </li>
                   <li className={styles.doctorPill} title={doctor?.email || ''}>
                     <UserCheck size={15} aria-hidden="true" />
-                    <span>{doctor?.full_name || doctor?.email}</span>
+                    <span className={styles.doctorName}>
+                      {doctor?.full_name || doctor?.email}
+                    </span>
                   </li>
                   <li>
                     <button
@@ -114,7 +162,7 @@ export default function Layout({ children }) {
         </div>
       </header>
 
-      <main id="main-content" className={styles.main}>
+      <main id="main-content" className={styles.main} tabIndex={-1}>
         {children}
       </main>
 

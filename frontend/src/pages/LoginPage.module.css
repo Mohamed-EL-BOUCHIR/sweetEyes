@@ -291,6 +291,15 @@
 
 @media (max-width: 480px) {
   .card {
-    padding: var(--space-6) var(--space-5);
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .demoAccountsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .demoFillBtn {
+    min-block-size: var(--touch-target-min);
+    justify-content: center;
   }
 }
