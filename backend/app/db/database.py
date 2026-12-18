@@ -77,6 +77,95 @@ def init_db() -> None:
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_sessions_doctor_id ON sessions(doctor_id);"
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS patients (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cne TEXT UNIQUE NOT NULL,
+                full_name TEXT NOT NULL,
+                created_by_doctor_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (created_by_doctor_id) REFERENCES doctors(id)
+            );
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS analyses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patient_id INTEGER NOT NULL,
+                doctor_id INTEGER NOT NULL,
+                analyzed_at TEXT NOT NULL,
+                predicted_grade INTEGER NOT NULL CHECK (predicted_grade BETWEEN 0 AND 4),
+                confidence REAL NOT NULL CHECK (confidence BETWEEN 0.0 AND 1.0),
+                scores_json TEXT NULL,
+                model_version TEXT NOT NULL,
+                validated_grade INTEGER NULL CHECK (validated_grade BETWEEN 0 AND 4),
+                validated_at TEXT NULL,
+                notes TEXT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
+                FOREIGN KEY (doctor_id) REFERENCES doctors(id)
+            );
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS prescriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                reference TEXT UNIQUE NOT NULL,
+                patient_id INTEGER NOT NULL,
+                doctor_id INTEGER NOT NULL,
+                analysis_id INTEGER NULL,
+                diagnosis_note TEXT NULL,
+                recommendations TEXT NULL,
+                follow_up_date TEXT NULL,
+                status TEXT NOT NULL DEFAULT 'active'
+                    CHECK (status IN ('active', 'completed', 'cancelled')),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
+                FOREIGN KEY (doctor_id) REFERENCES doctors(id),
+                FOREIGN KEY (analysis_id) REFERENCES analyses(id) ON DELETE SET NULL
+            );
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS prescription_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                prescription_id INTEGER NOT NULL,
+                item_name TEXT NOT NULL,
+                dosage TEXT NULL,
+                frequency TEXT NULL,
+                duration TEXT NULL,
+                instructions TEXT NULL,
+                FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE CASCADE
+            );
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_patients_cne ON patients(cne);"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_analyses_patient_id ON analyses(patient_id);"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_analyses_doctor_id ON analyses(doctor_id);"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_prescriptions_patient_id ON prescriptions(patient_id);"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_prescriptions_doctor_id ON prescriptions(doctor_id);"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_prescriptions_analysis_id ON prescriptions(analysis_id);"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_prescription_items_prescription_id ON prescription_items(prescription_id);"
+        )
 
     seed_demo_doctor()
 

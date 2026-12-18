@@ -117,7 +117,7 @@ pip install -r requirements.txt
 Télécharger les poids du modèle pré-entraîné (`efficientnetb0_finetuned_patched.keras`, ~23,4 Mo) dans `backend/models/` et vérifier son empreinte SHA-256 en suivant [`backend/models/README.md`](backend/models/README.md).
 
 Démarrer le serveur :
-
+Contrôler les sessions côté serveur, protéger les routes privées et vérifier refus sans session, identifiants invalides et accès inter-comptes. Préparer les règles d’accès pour Sprint 3.
 ```bash
 uvicorn app.main:app --reload
 ```

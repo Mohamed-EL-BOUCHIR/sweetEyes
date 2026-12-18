@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SweetEyes - Mockup Ordonnance</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --paper: #ffffff;
+      --ink: #1b2430;
+      --muted: #5c6b7a;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f2;
+      --border: #d8e1e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+
+    .toolbar {
+      max-width: 800px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sheet {
+      max-width: 800px;
+      margin: 0 auto;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 40px 44px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .doctor-name {
+      margin: 0;
+      font-size: 21px;
+      color: var(--accent);
+    }
+
+    .doctor-meta {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .doc-badge {
+      text-align: right;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .doc-badge strong {
+      display: block;
+      font-size: 15px;
+      color: var(--ink);
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 22px 0;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      background: #fafcfd;
+    }
+
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .card p {
+      margin: 3px 0;
+      font-size: 14px;
+    }
+
+    .grade-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .section-title {
+      margin: 26px 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: #f8fafc;
+    }
+
+    .item-name {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .item-note {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .notes {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      background: #fafcfd;
+      font-size: 13.5px;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 38px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .signature {
+      text-align: center;
+      min-width: 210px;
+    }
+
+    .sig-line {
+      height: 46px;
+      border-bottom: 1px dashed #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .sheet { border: none; box-shadow: none; padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn" onclick="window.print()">Imprimer / Exporter PDF</button>
+  </div>
+
+  <div class="sheet">
+    <header class="header">
+      <div>
+        <h1 class="doctor-name">Dr. Mohamed SOUABNI</h1>
+        <p class="doctor-meta">Ophthalmology</p>
+        <p class="doctor-meta">dr.souabni@sweeteyes.local</p>
+        <p class="doctor-meta">SweetEyes Clinic (Demo Data)</p>
+      </div>
+      <div class="doc-badge">
+        <strong>ORDONNANCE</strong>
+        <div>Ref: ORD-2026-00042</div>
+        <div>Date: 18/12/2026</div>
+      </div>
+    </header>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title">Patient</div>
+        <p><strong>Nom complet:</strong> Salma BENALI (fictif)</p>
+        <p><strong>CNE:</strong> M130456789</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Diagnostic / Résultat validé</div>
+        <p><strong>Date d'examen:</strong> 18/12/2026</p>
+        <p>
+          <strong>Résultat :</strong> <span class="grade-pill">Stade 2 - Rétinopathie diabétique modérée</span>
+        </p>
+      </div>
+    </section>
+
+    <div class="section-title">Prescription</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 34%;">Médicament / Examen</th>
+          <th style="width: 18%;">Dosage</th>
+          <th style="width: 24%;">Fréquence</th>
+          <th style="width: 24%;">Durée</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="item-name">Larmes artificielles (sans conservateur)</span>
+            <span class="item-note">1 goutte dans chaque oeil</span>
+          </td>
+          <td>0.15%</td>
+          <td>3 fois par jour</td>
+          <td>30 jours</td>
+        </tr>
+        <tr>
+          <td>
+            <span class="item-name">Examen OCT maculaire</span>
+            <span class="item-note">A réaliser avant la prochaine consultation</span>
+          </td>
+          <td>N/A</td>
+          <td>1 fois</td>
+          <td>Sous 4 semaines</td>
+        </tr>
+        <tr>
+          <td>
+            <span class="item-name">Bilan glycémique (HbA1c)</span>
+            <span class="item-note">Suivi conjoint avec l'endocrinologue</span>
+          </td>
+          <td>N/A</td>
+          <td>1 fois</td>
+          <td>Sous 2 semaines</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="notes">
+      <strong>Recommandations:</strong> Consulter rapidement en cas de baisse brutale de l'acuité visuelle,
+      de corps flottants ou de douleur oculaire. Prochain contrôle recommandé le <strong>18/03/2027</strong>.
+    </div>
+
+    <footer class="footer">
+      <div>
+        <div>Document généré à titre de démonstration universitaire (données fictives).</div>
+        <div>Aucune image rétinienne n'est stockée par défaut dans la base.</div>
+      </div>
+      <div class="signature">
+        <div class="sig-line"></div>
+        <div>Dr. Mohamed SOUABNI</div>
+        <div>Cachet et signature</div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
