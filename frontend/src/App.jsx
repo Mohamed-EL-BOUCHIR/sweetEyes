@@ -6,6 +6,7 @@ import AnalyzePage from './pages/AnalyzePage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ModelInfoPage from './pages/ModelInfoPage';
+import PatientHistoryPage from './pages/PatientHistoryPage';
 
 export default function App() {
   return (
@@ -21,6 +22,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <AnalyzePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <PatientHistoryPage />
                 </ProtectedRoute>
               }
             />
