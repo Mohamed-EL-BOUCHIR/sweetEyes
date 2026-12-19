@@ -127,6 +127,16 @@ export default function Layout({ children }) {
                       Analyser une image
                     </NavLink>
                   </li>
+                  <li>
+                    <NavLink
+                      to="/history"
+                      className={({ isActive }) =>
+                        `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                      }
+                    >
+                      Historique patients
+                    </NavLink>
+                  </li>
                   <li className={styles.doctorPill} title={doctor?.email || ''}>
                     <UserCheck size={15} aria-hidden="true" />
                     <span className={styles.doctorName}>
