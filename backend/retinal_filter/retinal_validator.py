@@ -49,6 +49,9 @@ class RetinalValidator:
         if output.shape != (1, 1):
             raise ValueError('Unexpected retinal model output shape')
         score = float(output[0, 0])
+        print(f"Retinal score: {score:.6f}")
+        print(f"Thresholds: low={self.low}, high={self.high}")
+        print(f"Decision: {decide(score, self.low, self.high)}")
         return {'status': decide(score, self.low, self.high), 'retinal_score': score}
 
 
