@@ -1,0 +1,111 @@
+# SweetEyes Database Schema & Access Control
+
+This document describes the SQLite database schema (`backend/data/sweeteyes.db`), connection layer, initialization mechanism, and access-control rules implemented in `backend/app/db/database.py`.
+
+## Connection Layer & Initialization
+
+- **Engine:** SQLite (`sqlite3`) with `row_factory = sqlite3.Row` for dictionary-style column access.
+- **Foreign Keys:** Enabled on every connection via `PRAGMA foreign_keys = ON;`.
+- **Transactions:** Managed by the `db_session()` context manager, which commits on success, rolls back on exception, and always closes the connection.
+- **Initialization / Migration:** `init_db()` uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so it is safe to run repeatedly on an existing database without dropping data. After creating tables, it calls `seed_demo_doctor()` to ensure default accounts exist.
+- **Timestamps:** All timestamps are stored as UTC ISO-8601 strings via `utc_now_iso()`.
+
+## Tables & Relationships
+
+### 1. `doctors` (existing, verified for prescriptions)
+Stores authenticated practitioners. Compatible with prescription generation because each prescription references `doctors(id)` to pull the issuing doctor's `full_name`, `specialty`, and `email`.
+
+| Column | Type | Constraints |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `email` | TEXT | UNIQUE NOT NULL |
+| `full_name` | TEXT | NOT NULL |
+| `specialty` | TEXT | NOT NULL DEFAULT `'Ophthalmology'` |
+| `role` | TEXT | NOT NULL DEFAULT `'doctor'` |
+| `password_hash` | TEXT | NOT NULL |
+| `is_active` | INTEGER | NOT NULL DEFAULT 1 |
+| `created_at` | TEXT | NOT NULL |
+
+### 2. `sessions` (existing)
+Stores active/revoked authentication tokens linked to `doctors(id)` (`ON DELETE CASCADE`).
+
+### 3. `patients`
+One record per unique normalized CNE.
+
+| Column | Type | Constraints |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `cne` | TEXT | UNIQUE NOT NULL |
+| `full_name` | TEXT | NOT NULL |
+| `created_by_doctor_id` | INTEGER | NOT NULL, FK -> `doctors(id)` |
+| `created_at` | TEXT | NOT NULL |
+| `updated_at` | TEXT | NOT NULL |
+
+### 4. `analyses` (examinations)
+Stores the AI prediction trace and optional doctor-validated grade. **No images or image paths are stored by default.**
+
+| Column | Type | Constraints |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `patient_id` | INTEGER | NOT NULL, FK -> `patients(id)` ON DELETE CASCADE |
+| `doctor_id` | INTEGER | NOT NULL, FK -> `doctors(id)` |
+| `analyzed_at` | TEXT | NOT NULL |
+| `predicted_grade` | INTEGER | NOT NULL, CHECK (0..4) |
+| `confidence` | REAL | NOT NULL, CHECK (0.0..1.0) |
+| `scores_json` | TEXT | NULL (optional per-class probabilities) |
+| `model_version` | TEXT | NOT NULL |
+| `validated_grade` | INTEGER | NULL, CHECK (0..4) |
+| `validated_at` | TEXT | NULL |
+| `notes` | TEXT | NULL |
+| `created_at` | TEXT | NOT NULL |
+
+### 5. `prescriptions`
+Prescription header linked to a patient, a doctor, and optionally an analysis. On the rendered prescription, display only the doctor info (from `doctors`) and the final validated result (`analyses.validated_grade`), not the raw AI prediction or confidence score.
+
+| Column | Type | Constraints |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `reference` | TEXT | UNIQUE NOT NULL (e.g. `ORD-2026-00042`) |
+| `patient_id` | INTEGER | NOT NULL, FK -> `patients(id)` ON DELETE CASCADE |
+| `doctor_id` | INTEGER | NOT NULL, FK -> `doctors(id)` |
+| `analysis_id` | INTEGER | NULL, FK -> `analyses(id)` ON DELETE SET NULL |
+| `diagnosis_note` | TEXT | NULL |
+| `recommendations` | TEXT | NULL |
+| `follow_up_date` | TEXT | NULL |
+| `status` | TEXT | NOT NULL DEFAULT `'active'`, CHECK (`'active'`, `'completed'`, `'cancelled'`) |
+| `created_at` | TEXT | NOT NULL |
+| `updated_at` | TEXT | NOT NULL |
+
+### 6. `prescription_items`
+Allows multiple medications, exams, or follow-ups per prescription.
+
+| Column | Type | Constraints |
+|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `prescription_id` | INTEGER | NOT NULL, FK -> `prescriptions(id)` ON DELETE CASCADE |
+| `item_name` | TEXT | NOT NULL |
+| `dosage` | TEXT | NULL |
+| `frequency` | TEXT | NULL |
+| `duration` | TEXT | NULL |
+| `instructions` | TEXT | NULL |
+
+## Indexes
+
+- `idx_sessions_token_hash`, `idx_sessions_doctor_id`
+- `idx_patients_cne`
+- `idx_analyses_patient_id`, `idx_analyses_doctor_id`
+- `idx_prescriptions_patient_id`, `idx_prescriptions_doctor_id`, `idx_prescriptions_analysis_id`
+- `idx_prescription_items_prescription_id`
+
+## Ownership & Access-Control Rules
+
+SQLite does not provide row-level security, so the backend API must enforce these rules on every request:
+
+1. **Authentication:** Require a valid, non-expired, non-revoked session token resolved to `doctor_id` and `role`.
+2. **CNE uniqueness & lookup:** Normalize `cne` (`strip().upper()`) and validate format before lookup/insert. Reuse the existing `patients.id` when a CNE already exists.
+3. **Name mismatch detection:** Compare submitted `full_name` with `patients.full_name` and return a warning if they differ.
+4. **Scoping:**
+   - Users with `role = 'doctor'` can only read/modify records linked to their `doctor_id` (or patients where `created_by_doctor_id = doctor_id`).
+   - Users with `role = 'admin'` may access all records if required for supervision.
+   - Return `403` / `404` for unauthorized access attempts.
+5. **Privacy:** Use fictitious identities or authorized datasets for university testing. Do not store retinal images by default.
