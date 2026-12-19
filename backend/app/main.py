@@ -9,6 +9,7 @@ from app.core.dependencies import get_current_doctor
 from app.db.database import init_db
 from app.models.efficientnet_model import EfficientNetModel
 from app.routers.auth import router as auth_router
+from app.routers.patients import router as patients_router
 from app.schemas.auth import DoctorProfile
 from app.schemas.prediction import PredictionResponse
 from app.services.image_service import validate_image
@@ -83,6 +84,7 @@ app.add_middleware(
 
 
 app.include_router(auth_router)
+app.include_router(patients_router)
 
 
 def get_prediction_service() -> PredictionService:
