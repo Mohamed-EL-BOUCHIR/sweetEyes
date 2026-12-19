@@ -46,7 +46,7 @@ def history_data():
     patient_response = client.post(
         "/patients",
         json={
-            "cne": "HISTORYTEST001",
+            "cin": "HISTORYTEST001",
             "full_name": "History Test Patient"
         },
         headers=headers
@@ -166,7 +166,7 @@ def history_data():
         "headers": headers,
         "patient_id": patient_id,
         "ids": analysis_ids,
-        "cne": "HISTORYTEST001"
+        "cin": "HISTORYTEST001"
     }
 
 
@@ -174,7 +174,7 @@ def test_doctor_history_scope(history_data):
 
     response = client.get(
         "/analyses",
-        params={"cne": history_data["cne"]},
+        params={"cin": history_data["cin"]},
         headers=history_data["headers"]
     )
 
@@ -196,7 +196,7 @@ def test_admin_history_scope(history_data, auth_headers):
 
     response = client.get(
         "/analyses",
-        params={"cne": history_data["cne"]},
+        params={"cin": history_data["cin"]},
         headers=auth_headers
     )
 
@@ -229,7 +229,7 @@ def test_analysis_filters(
     response = client.get(
         "/analyses",
         params={
-            "cne": history_data["cne"],
+            "cin": history_data["cin"],
             **filters
         },
         headers=history_data["headers"]
@@ -251,7 +251,7 @@ def test_analysis_pagination(history_data):
     first_page = client.get(
         "/analyses",
         params={
-            "cne": history_data["cne"],
+            "cin": history_data["cin"],
             "limit": 1,
             "offset": 0
         },
@@ -261,7 +261,7 @@ def test_analysis_pagination(history_data):
     second_page = client.get(
         "/analyses",
         params={
-            "cne": history_data["cne"],
+            "cin": history_data["cin"],
             "limit": 1,
             "offset": 1
         },

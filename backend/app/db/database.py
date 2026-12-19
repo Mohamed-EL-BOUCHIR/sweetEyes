@@ -82,7 +82,7 @@ def init_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS patients (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                cne TEXT UNIQUE NOT NULL,
+                cin TEXT UNIQUE NOT NULL,
                 full_name TEXT NOT NULL,
                 created_by_doctor_id INTEGER NOT NULL,
                 created_at TEXT NOT NULL,
@@ -147,7 +147,7 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_patients_cne ON patients(cne);"
+            "CREATE INDEX IF NOT EXISTS idx_patients_cin ON patients(cin);"
         )
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_analyses_patient_id ON analyses(patient_id);"
@@ -252,7 +252,7 @@ FICTITIOUS_PATIENTS = [
 
 FICTITIOUS_ANALYSES = [
     {
-        "cne": "M130456789",
+        "cin": "M130456789",
         "doctor_email": "dr.souabni@sweeteyes.local",
         "predicted_grade": 2,
         "confidence": 0.914,
@@ -262,7 +262,7 @@ FICTITIOUS_ANALYSES = [
         "notes": "Microaneurysms and mild exudates noted (fictitious test record).",
     },
     {
-        "cne": "K145678901",
+        "cin": "K145678901",
         "doctor_email": "dr.souabni@sweeteyes.local",
         "predicted_grade": 0,
         "confidence": 0.968,
@@ -272,7 +272,7 @@ FICTITIOUS_ANALYSES = [
         "notes": "No diabetic retinopathy signs observed (fictitious test record).",
     },
     {
-        "cne": "R123456780",
+        "cin": "R123456780",
         "doctor_email": "dr.berghabi@sweeteyes.local",
         "predicted_grade": 3,
         "confidence": 0.872,
@@ -286,7 +286,7 @@ FICTITIOUS_ANALYSES = [
 FICTITIOUS_PRESCRIPTIONS = [
     {
         "reference": "ORD-2026-00001",
-        "cne": "M130456789",
+        "cin": "M130456789",
         "doctor_email": "dr.souabni@sweeteyes.local",
         "diagnosis_note": "Stade 2 - Retinopathie diabetique moderee",
         "recommendations": "Consulter en cas de baisse brutale de l'acuite visuelle.",
@@ -300,7 +300,7 @@ FICTITIOUS_PRESCRIPTIONS = [
     },
     {
         "reference": "ORD-2026-00002",
-        "cne": "R123456780",
+        "cin": "R123456780",
         "doctor_email": "dr.berghabi@sweeteyes.local",
         "diagnosis_note": "Stade 3 - Retinopathie diabetique non proliferante severe",
         "recommendations": "Controle rapproche et avis specialise retine.",
@@ -325,28 +325,28 @@ def seed_test_data() -> None:
         }
 
         patient_ids = {}
-        for cne, full_name, doctor_email in FICTITIOUS_PATIENTS:
-            normalized_cne = cne.strip().upper()
+        for cin, full_name, doctor_email in FICTITIOUS_PATIENTS:
+            normalized_cin = cin.strip().upper()
             existing = conn.execute(
-                "SELECT id FROM patients WHERE cne = ?;",
-                (normalized_cne,),
+                "SELECT id FROM patients WHERE cin = ?;",
+                (normalized_cin,),
             ).fetchone()
             if existing is None:
                 cur = conn.execute(
                     """
-                    INSERT INTO patients (cne, full_name, created_by_doctor_id, created_at, updated_at)
+                    INSERT INTO patients (cin, full_name, created_by_doctor_id, created_at, updated_at)
                     VALUES (?, ?, ?, ?, ?);
                     """,
-                    (normalized_cne, full_name, doctor_ids[doctor_email], now, now),
+                    (normalized_cin, full_name, doctor_ids[doctor_email], now, now),
                 )
-                patient_ids[normalized_cne] = cur.lastrowid
+                patient_ids[normalized_cin] = cur.lastrowid
             else:
-                patient_ids[normalized_cne] = existing["id"]
+                patient_ids[normalized_cin] = existing["id"]
 
-        analysis_ids_by_cne = {}
+        analysis_ids_by_cin = {}
         for entry in FICTITIOUS_ANALYSES:
-            cne = entry["cne"].strip().upper()
-            patient_id = patient_ids[cne]
+            cin = entry["cin"].strip().upper()
+            patient_id = patient_ids[cin]
             existing = conn.execute(
                 "SELECT id FROM analyses WHERE patient_id = ? AND notes = ?;",
                 (patient_id, entry["notes"]),
@@ -376,9 +376,9 @@ def seed_test_data() -> None:
                         now,
                     ),
                 )
-                analysis_ids_by_cne[cne] = cur.lastrowid
+                analysis_ids_by_cin[cin] = cur.lastrowid
             else:
-                analysis_ids_by_cne[cne] = existing["id"]
+                analysis_ids_by_cin[cin] = existing["id"]
 
         for rx in FICTITIOUS_PRESCRIPTIONS:
             existing = conn.execute(
@@ -388,7 +388,7 @@ def seed_test_data() -> None:
             if existing is not None:
                 continue
 
-            cne = rx["cne"].strip().upper()
+            cin = rx["cin"].strip().upper()
             cur = conn.execute(
                 """
                 INSERT INTO prescriptions (
@@ -400,9 +400,9 @@ def seed_test_data() -> None:
                 """,
                 (
                     rx["reference"],
-                    patient_ids[cne],
+                    patient_ids[cin],
                     doctor_ids[rx["doctor_email"]],
-                    analysis_ids_by_cne.get(cne),
+                    analysis_ids_by_cin.get(cin),
                     rx["diagnosis_note"],
                     rx["recommendations"],
                     rx["follow_up_date"],

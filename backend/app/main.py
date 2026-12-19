@@ -252,7 +252,7 @@ async def create_analysis(
     tags=["Analyses"]
 )
 def get_analyses(
-    cne: str | None = None,
+    cin: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
 
@@ -291,7 +291,7 @@ def get_analyses(
 
     return list_analyses(
         current_doctor=current_doctor,
-        cne=cne,
+        cin=cin,
         date_from=date_from,
         date_to=date_to,
         predicted_grade=predicted_grade,

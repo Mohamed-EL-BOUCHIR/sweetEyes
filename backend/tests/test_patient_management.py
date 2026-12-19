@@ -9,7 +9,7 @@ from app.db.database import DEFAULT_SEED_ACCOUNTS, db_session
 client = TestClient(app)
 
 PATIENT_DATA = {
-    "cne": "TESTPAT001",
+    "cin": "TESTPAT001",
     "full_name": "Test Patient"
 }
 
@@ -66,7 +66,7 @@ def test_register_patient(doctor_headers):
 
     data = response.json()
 
-    assert data["cne"] == PATIENT_DATA["cne"]
+    assert data["cin"] == PATIENT_DATA["cin"]
     assert data["full_name"] == PATIENT_DATA["full_name"]
     assert data["id"] > 0
 
@@ -77,7 +77,7 @@ def test_retrieve_patient(
 ):
 
     response = client.get(
-        "/patients/by-cne/TESTPAT001",
+        "/patients/by-cin/TESTPAT001",
         headers=doctor_headers
     )
 
@@ -102,8 +102,8 @@ def test_duplicate_patient(
     with db_session() as conn:
 
         count = conn.execute(
-            "SELECT COUNT(*) FROM patients WHERE cne = ?",
-            (PATIENT_DATA["cne"],)
+            "SELECT COUNT(*) FROM patients WHERE cin = ?",
+            (PATIENT_DATA["cin"],)
         ).fetchone()[0]
 
         assert count == 1
@@ -117,7 +117,7 @@ def test_patient_name_mismatch(
     response = client.post(
         "/patients",
         json={
-            "cne": PATIENT_DATA["cne"],
+            "cin": PATIENT_DATA["cin"],
             "full_name": "Different Patient"
         },
         headers=doctor_headers
@@ -129,7 +129,7 @@ def test_patient_name_mismatch(
 def test_patient_not_found(doctor_headers):
 
     response = client.get(
-        "/patients/by-cne/UNKNOWN001",
+        "/patients/by-cin/UNKNOWN001",
         headers=doctor_headers
     )
 
@@ -141,7 +141,7 @@ def test_patient_normalization(doctor_headers):
     response = client.post(
         "/patients",
         json={
-            "cne": "  testpat002  ",
+            "cin": "  testpat002  ",
             "full_name": "  Test   Patient  "
         },
         headers=doctor_headers
@@ -149,17 +149,17 @@ def test_patient_normalization(doctor_headers):
 
     assert response.status_code == 201
 
-    assert response.json()["cne"] == "TESTPAT002"
+    assert response.json()["cin"] == "TESTPAT002"
     assert response.json()["full_name"] == "Test Patient"
 
 
 @pytest.mark.parametrize(
     "payload",
     [
-        {"cne": "", "full_name": "Test Patient"},
-        {"cne": "ABC@123", "full_name": "Test Patient"},
-        {"cne": "TEST003", "full_name": ""},
-        {"cne": "TEST003", "full_name": "   "},
+        {"cin": "", "full_name": "Test Patient"},
+        {"cin": "ABC@123", "full_name": "Test Patient"},
+        {"cin": "TEST003", "full_name": ""},
+        {"cin": "TEST003", "full_name": "   "},
     ]
 )
 def test_invalid_patient_data(doctor_headers, payload):
@@ -186,7 +186,7 @@ def test_registration_requires_authentication():
 def test_retrieval_requires_authentication():
 
     response = client.get(
-        "/patients/by-cne/TESTPAT001"
+        "/patients/by-cin/TESTPAT001"
     )
 
     assert response.status_code == 401
@@ -269,7 +269,7 @@ def test_patient_retrieval_restricted_to_owner(
 ):
 
     response = client.get(
-        "/patients/by-cne/TESTPAT001",
+        "/patients/by-cin/TESTPAT001",
         headers=other_doctor_headers
     )
 
@@ -298,7 +298,7 @@ def test_admin_can_retrieve_patient(
 ):
 
     response = client.get(
-        "/patients/by-cne/TESTPAT001",
+        "/patients/by-cin/TESTPAT001",
         headers=admin_headers
     )
 

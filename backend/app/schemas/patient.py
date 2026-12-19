@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class PatientResponse(BaseModel):
     id: int
-    cne: str
+    cin: str
     full_name: str
 
 
@@ -36,20 +36,20 @@ class PatientHistoryResponse(BaseModel):
 
 
 class PatientCreate(BaseModel):
-    cne: str = Field(min_length=1, max_length=32)
+    cin: str = Field(min_length=1, max_length=32)
     full_name: str = Field(min_length=1, max_length=200)
 
-    @field_validator("cne", mode="before")
+    @field_validator("cin", mode="before")
     @classmethod
-    def normalize_cne(cls, value):
+    def normalize_cin(cls, value):
 
         if not isinstance(value, str):
-            raise ValueError("CNE must be a string")
+            raise ValueError("CIN must be a string")
 
         value = value.strip().upper()
 
         if not value.isascii() or not value.isalnum():
-            raise ValueError("Invalid CNE format")
+            raise ValueError("Invalid CIN format")
 
         return value
 

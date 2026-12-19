@@ -17,21 +17,21 @@ from app.schemas.patient import (
 
 
 def get_patient_history(
-    cne: str,
+    cin: str,
     current_doctor: DoctorProfile
 ) -> PatientHistoryResponse:
 
-    normalized_cne = cne.strip().upper()
+    normalized_cin = cin.strip().upper()
 
     if (
-        not normalized_cne
-        or not normalized_cne.isascii()
-        or not normalized_cne.isalnum()
-        or len(normalized_cne) > 32
+        not normalized_cin
+        or not normalized_cin.isascii()
+        or not normalized_cin.isalnum()
+        or len(normalized_cin) > 32
     ):
         raise HTTPException(
             status_code=422,
-            detail="Invalid CNE format"
+            detail="Invalid CIN format"
         )
 
     if current_doctor.role not in {"doctor", "admin"}:
@@ -46,20 +46,20 @@ def get_patient_history(
 
             patient = conn.execute(
                 """
-                SELECT id, cne, full_name
+                SELECT id, cin, full_name
                 FROM patients
-                WHERE cne = ?
+                WHERE cin = ?
                 """,
-                (normalized_cne,)
+                (normalized_cin,)
             ).fetchone()
 
         else:
 
             patient = conn.execute(
                 """
-                SELECT p.id, p.cne, p.full_name
+                SELECT p.id, p.cin, p.full_name
                 FROM patients p
-                WHERE p.cne = ?
+                WHERE p.cin = ?
                 AND (
                     p.created_by_doctor_id = ?
                     OR EXISTS (
@@ -71,7 +71,7 @@ def get_patient_history(
                 )
                 """,
                 (
-                    normalized_cne,
+                    normalized_cin,
                     current_doctor.id,
                     current_doctor.id
                 )
@@ -118,17 +118,17 @@ def get_patient_history(
             analyses=analyses
         )
 
-def _find_authorized_patient(conn, cne, current_doctor):
+def _find_authorized_patient(conn, cin, current_doctor):
 
     if current_doctor.role == "admin":
 
         return conn.execute(
             """
-            SELECT id, cne, full_name
+            SELECT id, cin, full_name
             FROM patients
-            WHERE cne = ?
+            WHERE cin = ?
             """,
-            (cne,)
+            (cin,)
         ).fetchone()
 
     if current_doctor.role != "doctor":
@@ -139,9 +139,9 @@ def _find_authorized_patient(conn, cne, current_doctor):
 
     return conn.execute(
         """
-        SELECT p.id, p.cne, p.full_name
+        SELECT p.id, p.cin, p.full_name
         FROM patients p
-        WHERE p.cne = ?
+        WHERE p.cin = ?
         AND (
             p.created_by_doctor_id = ?
             OR EXISTS (
@@ -153,36 +153,36 @@ def _find_authorized_patient(conn, cne, current_doctor):
         )
         """,
         (
-            cne,
+            cin,
             current_doctor.id,
             current_doctor.id
         )
     ).fetchone()
 
 
-def get_patient_by_cne(
-    cne: str,
+def get_patient_by_cin(
+    cin: str,
     current_doctor: DoctorProfile
 ) -> PatientResponse:
 
-    normalized_cne = cne.strip().upper()
+    normalized_cin = cin.strip().upper()
 
     if (
-        not normalized_cne
-        or not normalized_cne.isascii()
-        or not normalized_cne.isalnum()
-        or len(normalized_cne) > 32
+        not normalized_cin
+        or not normalized_cin.isascii()
+        or not normalized_cin.isalnum()
+        or len(normalized_cin) > 32
     ):
         raise HTTPException(
             status_code=422,
-            detail="Invalid CNE format"
+            detail="Invalid CIN format"
         )
 
     with db_session() as conn:
 
         patient = _find_authorized_patient(
             conn,
-            normalized_cne,
+            normalized_cin,
             current_doctor
         )
 
@@ -213,17 +213,17 @@ def register_patient(
         cursor = conn.execute(
             """
             INSERT INTO patients (
-                cne,
+                cin,
                 full_name,
                 created_by_doctor_id,
                 created_at,
                 updated_at
             )
             VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(cne) DO NOTHING
+            ON CONFLICT(cin) DO NOTHING
             """,
             (
-                data.cne,
+                data.cin,
                 data.full_name,
                 current_doctor.id,
                 now,
@@ -235,7 +235,7 @@ def register_patient(
 
         patient = _find_authorized_patient(
             conn,
-            data.cne,
+            data.cin,
             current_doctor
         )
 

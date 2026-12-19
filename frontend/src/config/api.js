@@ -14,10 +14,10 @@ export const ENDPOINTS = {
   AUTH_LOGOUT: `${API_BASE_URL}/auth/logout`,
   AUTH_ME: `${API_BASE_URL}/auth/me`,
   PATIENTS: `${API_BASE_URL}/patients`,
-  PATIENT_BY_CNE: (cne) =>
-    `${API_BASE_URL}/patients/by-cne/${encodeURIComponent(cne)}`,
-  PATIENT_ANALYSES: (cne) =>
-    `${API_BASE_URL}/patients/${encodeURIComponent(cne)}/analyses`,
+  PATIENT_BY_CIN: (cin) =>
+    `${API_BASE_URL}/patients/by-cin/${encodeURIComponent(cin)}`,
+  PATIENT_ANALYSES: (cin) =>
+    `${API_BASE_URL}/patients/${encodeURIComponent(cin)}/analyses`,
 };
 
 export const MODEL_INFO = {

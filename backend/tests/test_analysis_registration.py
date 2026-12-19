@@ -46,7 +46,7 @@ def patient(auth_headers):
     response = client.post(
         "/patients",
         json={
-            "cne": "ANALYSISTEST001",
+            "cin": "ANALYSISTEST001",
             "full_name": "Analysis Test Patient"
         },
         headers=auth_headers
@@ -120,7 +120,7 @@ def test_analysis_registration(
     mock_prediction_service.predict.assert_called_once()
 
     history = client.get(
-        f"/patients/{patient['cne']}/analyses",
+        f"/patients/{patient['cin']}/analyses",
         headers=auth_headers
     )
 

@@ -21,25 +21,25 @@ import { DR_GRADES, getGradeInfo } from '../constants/drGrades';
 import { useAuth } from '../hooks/useAuth';
 import {
   getPatientHistory,
-  normalizeCne,
+  normalizeCin,
   registerPatient,
-  validateCneFormat,
+  validateCinFormat,
 } from '../services/patientService';
 import styles from './PatientHistoryPage.module.css';
 
 const SEEDED_PATIENTS_BY_DOCTOR = [
   {
-    cne: 'R123456780',
+    cin: 'R123456780',
     name: 'Khadija TAZI',
     doctorEmail: 'dr.berghabi@sweeteyes.local',
   },
   {
-    cne: 'M130456789',
+    cin: 'M130456789',
     name: 'Salma BENALI',
     doctorEmail: 'dr.souabni@sweeteyes.local',
   },
   {
-    cne: 'K145678901',
+    cin: 'K145678901',
     name: 'Youssef EL AMRANI',
     doctorEmail: 'dr.souabni@sweeteyes.local',
   },
@@ -81,14 +81,14 @@ export default function PatientHistoryPage() {
   const navigate = useNavigate();
 
   // Search state
-  const [searchCne, setSearchCne] = useState('');
+  const [searchCin, setSearchCin] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [historyData, setHistoryData] = useState(null);
 
   // Registration state
   const [showRegisterForm, setShowRegisterForm] = useState(false);
-  const [regCne, setRegCne] = useState('');
+  const [regCin, setRegCin] = useState('');
   const [regName, setRegName] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
   const [regError, setRegError] = useState('');
@@ -103,7 +103,7 @@ export default function PatientHistoryPage() {
     document.title = 'Historique patients | Sweet Eyes';
   }, []);
 
-  const demoCneShortcuts = useMemo(() => {
+  const demoCinShortcuts = useMemo(() => {
     if (!doctor) {
       return [];
     }
@@ -115,15 +115,15 @@ export default function PatientHistoryPage() {
     );
   }, [doctor]);
 
-  const loadHistoryForCne = async (rawCne) => {
-    const validationErr = validateCneFormat(rawCne);
+  const loadHistoryForCin = async (rawCin) => {
+    const validationErr = validateCinFormat(rawCin);
     if (validationErr) {
       setSearchError(validationErr);
       return;
     }
 
-    const normalized = normalizeCne(rawCne);
-    setSearchCne(normalized);
+    const normalized = normalizeCin(rawCin);
+    setSearchCin(normalized);
     setSearchError('');
     setIsSearching(true);
     setExpandedId(null);
@@ -153,7 +153,7 @@ export default function PatientHistoryPage() {
   const handleSearchSubmit = async (event) => {
     event.preventDefault();
     setRegSuccess('');
-    await loadHistoryForCne(searchCne);
+    await loadHistoryForCin(searchCin);
   };
 
   const handleRegisterSubmit = async (event) => {
@@ -161,9 +161,9 @@ export default function PatientHistoryPage() {
     setRegError('');
     setRegSuccess('');
 
-    const cneErr = validateCneFormat(regCne);
-    if (cneErr) {
-      setRegError(cneErr);
+    const cinErr = validateCinFormat(regCin);
+    if (cinErr) {
+      setRegError(cinErr);
       return;
     }
     if (!regName.trim()) {
@@ -174,17 +174,17 @@ export default function PatientHistoryPage() {
     setIsRegistering(true);
     try {
       const { patient, created } = await registerPatient(
-        { cne: regCne, fullName: regName },
+        { cin: regCin, fullName: regName },
         token
       );
       setRegSuccess(
         created
-          ? `Patient « ${patient.full_name} » (CNE ${patient.cne}) enregistré avec succès.`
-          : `Le dossier de « ${patient.full_name} » (CNE ${patient.cne}) existait déjà et a été chargé.`
+          ? `Patient « ${patient.full_name} » (CIN ${patient.cin}) enregistré avec succès.`
+          : `Le dossier de « ${patient.full_name} » (CIN ${patient.cin}) existait déjà et a été chargé.`
       );
-      setRegCne('');
+      setRegCin('');
       setRegName('');
-      await loadHistoryForCne(patient.cne);
+      await loadHistoryForCin(patient.cin);
     } catch (err) {
       if (err?.status === 401) {
         handleSessionExpired();
@@ -243,7 +243,7 @@ export default function PatientHistoryPage() {
         </div>
         <h1 className={styles.title}>Historique des analyses par patient</h1>
         <p className={styles.subtitle}>
-          Recherchez un dossier patient par son identifiant <strong>CNE</strong>,
+          Recherchez un dossier patient par son identifiant <strong>CIN</strong>,
           consultez les prédictions IA séparément des validations médicales, ou
           enregistrez un nouveau patient.
         </p>
@@ -252,12 +252,12 @@ export default function PatientHistoryPage() {
       <div className={styles.controlsLayout}>
         <section
           className={styles.panel}
-          aria-labelledby="cne-search-heading"
+          aria-labelledby="cin-search-heading"
         >
           <div className={styles.panelHeader}>
-            <h2 id="cne-search-heading" className={styles.panelTitle}>
+            <h2 id="cin-search-heading" className={styles.panelTitle}>
               <FolderSearch size={18} aria-hidden="true" />
-              <span>Rechercher un dossier par CNE</span>
+              <span>Rechercher un dossier par CIN</span>
             </h2>
             <button
               type="button"
@@ -282,8 +282,8 @@ export default function PatientHistoryPage() {
             noValidate
           >
             <div className={styles.searchInputWrap}>
-              <label htmlFor="cne-search-input" className="visually-hidden">
-                Identifiant CNE du patient
+              <label htmlFor="cin-search-input" className="visually-hidden">
+                Identifiant CIN du patient
               </label>
               <Search
                 size={16}
@@ -291,10 +291,10 @@ export default function PatientHistoryPage() {
                 aria-hidden="true"
               />
               <input
-                id="cne-search-input"
+                id="cin-search-input"
                 type="text"
-                value={searchCne}
-                onChange={(e) => setSearchCne(e.target.value.toUpperCase())}
+                value={searchCin}
+                onChange={(e) => setSearchCin(e.target.value.toUpperCase())}
                 placeholder="Ex. R123456780"
                 autoComplete="off"
                 maxLength={32}
@@ -322,25 +322,25 @@ export default function PatientHistoryPage() {
             </button>
           </form>
 
-          {demoCneShortcuts.length > 0 && (
+          {demoCinShortcuts.length > 0 && (
             <div className={styles.shortcutsRow}>
               <span className={styles.shortcutsLabel}>
                 Dossiers de test accessibles :
               </span>
               <div className={styles.shortcutChips}>
-                {demoCneShortcuts.map((item) => (
+                {demoCinShortcuts.map((item) => (
                   <button
-                    key={item.cne}
+                    key={item.cin}
                     type="button"
                     className={`${styles.chipBtn} ${
-                      historyData?.patient?.cne === item.cne
+                      historyData?.patient?.cin === item.cin
                         ? styles.chipBtnActive
                         : ''
                     }`}
-                    onClick={() => loadHistoryForCne(item.cne)}
+                    onClick={() => loadHistoryForCin(item.cin)}
                     disabled={isSearching}
                   >
-                    <code className={styles.chipCode}>{item.cne}</code>
+                    <code className={styles.chipCode}>{item.cin}</code>
                     <span>{item.name}</span>
                   </button>
                 ))}
@@ -370,7 +370,7 @@ export default function PatientHistoryPage() {
               <span>Enregistrer un nouveau patient</span>
             </h2>
             <p className={styles.panelHint}>
-              Le CNE identifie de façon unique le patient (lettres A–Z et
+              Le CIN identifie de façon unique le patient (lettres A–Z et
               chiffres 0–9, sans espaces).
             </p>
 
@@ -402,14 +402,14 @@ export default function PatientHistoryPage() {
               noValidate
             >
               <div className={styles.field}>
-                <label htmlFor="register-cne" className={styles.label}>
-                  CNE du patient
+                <label htmlFor="register-cin" className={styles.label}>
+                  CIN du patient
                 </label>
                 <input
-                  id="register-cne"
+                  id="register-cin"
                   type="text"
-                  value={regCne}
-                  onChange={(e) => setRegCne(e.target.value.toUpperCase())}
+                  value={regCin}
+                  onChange={(e) => setRegCin(e.target.value.toUpperCase())}
                   placeholder="Ex. D145678912"
                   maxLength={32}
                   disabled={isRegistering}
@@ -476,9 +476,9 @@ export default function PatientHistoryPage() {
                 </h2>
                 <div className={styles.patientMeta}>
                   <span>
-                    CNE :{' '}
+                    CIN :{' '}
                     <code className={styles.inlineCode}>
-                      {historyData.patient.cne}
+                      {historyData.patient.cin}
                     </code>
                   </span>
                   <span>·</span>

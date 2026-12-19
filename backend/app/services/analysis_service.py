@@ -154,7 +154,7 @@ def save_analysis(
 
 def list_analyses(
     current_doctor: DoctorProfile,
-    cne: str | None = None,
+    cin: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
     predicted_grade: int | None = None,
@@ -181,25 +181,25 @@ def list_analyses(
             detail="Access denied"
         )
 
-    # Patient CNE filter
+    # Patient CIN filter
 
-    if cne is not None:
+    if cin is not None:
 
-        normalized_cne = cne.strip().upper()
+        normalized_cin = cin.strip().upper()
 
         if (
-            not normalized_cne
-            or not normalized_cne.isascii()
-            or not normalized_cne.isalnum()
-            or len(normalized_cne) > 32
+            not normalized_cin
+            or not normalized_cin.isascii()
+            or not normalized_cin.isalnum()
+            or len(normalized_cin) > 32
         ):
             raise HTTPException(
                 status_code=422,
-                detail="Invalid CNE format"
+                detail="Invalid CIN format"
             )
 
-        conditions.append("p.cne = ?")
-        params.append(normalized_cne)
+        conditions.append("p.cin = ?")
+        params.append(normalized_cin)
 
     # Date range validation
 
@@ -273,7 +273,7 @@ def list_analyses(
                 a.validated_at,
                 a.model_version,
                 a.notes,
-                p.cne AS patient_cne,
+                p.cin AS patient_cin,
                 p.full_name AS patient_name
 
             {base_query}
@@ -293,7 +293,7 @@ def list_analyses(
 
             patient = PatientResponse(
                 id=data["patient_id"],
-                cne=data.pop("patient_cne"),
+                cin=data.pop("patient_cin"),
                 full_name=data.pop("patient_name")
             )
 
@@ -329,7 +329,7 @@ def get_analysis_by_id(
             a.model_version,
             a.notes,
             a.scores_json,
-            p.cne AS patient_cne,
+            p.cin AS patient_cin,
             p.full_name AS patient_name
 
         FROM analyses a
@@ -372,7 +372,7 @@ def get_analysis_by_id(
 
         patient = PatientResponse(
             id=data["patient_id"],
-            cne=data.pop("patient_cne"),
+            cin=data.pop("patient_cin"),
             full_name=data.pop("patient_name")
         )
 

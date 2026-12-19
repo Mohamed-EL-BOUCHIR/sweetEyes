@@ -152,15 +152,15 @@ Authorization: Bearer <access_token>
 
 ```json
 {
-    "cne": "DEMO202601",
+    "cin": "DEMO202601",
     "full_name": "Patient Test"
 }
 ```
 
 #### Règles métier
 
-- Le CNE est obligatoire, unique et normalisé en majuscules.
-- Le CNE doit contenir uniquement des caractères
+- Le CIN est obligatoire, unique et normalisé en majuscules.
+- Le CIN doit contenir uniquement des caractères
   alphanumériques ASCII, avec un maximum de 32 caractères.
 - Le nom complet est obligatoire.
 - Le médecin propriétaire est déterminé automatiquement
@@ -174,7 +174,7 @@ Authorization: Bearer <access_token>
 ```json
 {
     "id": 4,
-    "cne": "DEMO202601",
+    "cin": "DEMO202601",
     "full_name": "Patient Test"
 }
 ```
@@ -192,12 +192,12 @@ Authorization: Bearer <access_token>
 
 ### 2. Rechercher un patient
 
-**Endpoint :** `GET /patients/by-cne/{cne}`
+**Endpoint :** `GET /patients/by-cin/{cin}`
 
 Exemple :
 
 ```http
-GET /patients/by-cne/DEMO202601
+GET /patients/by-cin/DEMO202601
 ```
 
 #### Exemple de réponse
@@ -205,7 +205,7 @@ GET /patients/by-cne/DEMO202601
 ```json
 {
     "id": 4,
-    "cne": "DEMO202601",
+    "cin": "DEMO202601",
     "full_name": "Patient Test"
 }
 ```
@@ -218,11 +218,11 @@ GET /patients/by-cne/DEMO202601
 | 401 | Authentification requise |
 | 403 | Rôle non autorisé |
 | 404 | Patient introuvable ou inaccessible |
-| 422 | Format du CNE invalide |
+| 422 | Format du CIN invalide |
 
 ### 3. Consulter l'historique des analyses
 
-**Endpoint :** `GET /patients/{cne}/analyses`
+**Endpoint :** `GET /patients/{cin}/analyses`
 
 Les analyses autorisées sont retournées dans l'ordre
 chronologique décroissant.
@@ -240,7 +240,7 @@ d'authentification.
 
 Les données utilisées pour les tests sont fictives.
 
-Pour un usage en production, la confidentialité des CNE
+Pour un usage en production, la confidentialité des CIN
 dans les URL, les journaux et les réponses de conflit
 doit faire l'objet de mesures complémentaires.
 
@@ -302,7 +302,7 @@ ou la prédiction échoue.
 
 | Paramètre | Description |
 |---|---|
-| cne | CNE du patient |
+| cin | CIN du patient |
 | date_from | Date de début (YYYY-MM-DD) |
 | date_to | Date de fin (YYYY-MM-DD) |
 | predicted_grade | Stade prédit (0 à 4) |
@@ -356,7 +356,7 @@ relèvent de la US13.
 L'endpoint `POST /predict` reste disponible pour effectuer
 une prédiction sans enregistrer d'analyse.
 
-L'endpoint `GET /patients/{cne}/analyses` reste disponible
+L'endpoint `GET /patients/{cin}/analyses` reste disponible
 pour consulter l'historique d'un patient.
 
 La confirmation ou la correction du stade prédit relève

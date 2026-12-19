@@ -30,12 +30,12 @@ Stores authenticated practitioners. Compatible with prescription generation beca
 Stores active/revoked authentication tokens linked to `doctors(id)` (`ON DELETE CASCADE`).
 
 ### 3. `patients`
-One record per unique normalized CNE.
+One record per unique normalized CIN.
 
 | Column | Type | Constraints |
 |---|---|---|
 | `id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
-| `cne` | TEXT | UNIQUE NOT NULL |
+| `cin` | TEXT | UNIQUE NOT NULL |
 | `full_name` | TEXT | NOT NULL |
 | `created_by_doctor_id` | INTEGER | NOT NULL, FK -> `doctors(id)` |
 | `created_at` | TEXT | NOT NULL |
@@ -92,7 +92,7 @@ Allows multiple medications, exams, or follow-ups per prescription.
 ## Indexes
 
 - `idx_sessions_token_hash`, `idx_sessions_doctor_id`
-- `idx_patients_cne`
+- `idx_patients_cin`
 - `idx_analyses_patient_id`, `idx_analyses_doctor_id`
 - `idx_prescriptions_patient_id`, `idx_prescriptions_doctor_id`, `idx_prescriptions_analysis_id`
 - `idx_prescription_items_prescription_id`
@@ -102,7 +102,7 @@ Allows multiple medications, exams, or follow-ups per prescription.
 SQLite does not provide row-level security, so the backend API must enforce these rules on every request:
 
 1. **Authentication:** Require a valid, non-expired, non-revoked session token resolved to `doctor_id` and `role`.
-2. **CNE uniqueness & lookup:** Normalize `cne` (`strip().upper()`) and validate format before lookup/insert. Reuse the existing `patients.id` when a CNE already exists.
+2. **CIN uniqueness & lookup:** Normalize `cin` (`strip().upper()`) and validate format before lookup/insert. Reuse the existing `patients.id` when a CIN already exists.
 3. **Name mismatch detection:** Compare submitted `full_name` with `patients.full_name` and return a warning if they differ.
 4. **Scoping:**
    - Users with `role = 'doctor'` can only read/modify records linked to their `doctor_id` (or patients where `created_by_doctor_id = doctor_id`).

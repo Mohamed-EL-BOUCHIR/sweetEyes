@@ -46,19 +46,19 @@ def history_data():
         conn.executemany(
             """
             INSERT INTO patients (
-                cne, full_name, created_by_doctor_id,
+                cin, full_name, created_by_doctor_id,
                 created_at, updated_at
             )
             VALUES (?, ?, ?, ?, ?)
             """,
             [
-                (cne, name, doctor_id, now, now)
-                for cne, name, doctor_id in patients
+                (cin, name, doctor_id, now, now)
+                for cin, name, doctor_id in patients
             ]
         )
 
         patient_id = conn.execute(
-            "SELECT id FROM patients WHERE cne = ?",
+            "SELECT id FROM patients WHERE cin = ?",
             ("TEST001",)
         ).fetchone()["id"]
 
@@ -127,7 +127,7 @@ def test_patient_history_success(owner_headers):
 
     data = response.json()
 
-    assert data["patient"]["cne"] == "TEST001"
+    assert data["patient"]["cin"] == "TEST001"
     assert data["total_analyses"] == 2
     assert len(data["analyses"]) == 2
 
@@ -142,7 +142,7 @@ def test_patient_not_found(owner_headers):
     assert response.status_code == 404
 
 
-def test_invalid_cne(owner_headers):
+def test_invalid_cin(owner_headers):
 
     response = client.get(
         "/patients/ABC@123/analyses",
@@ -199,7 +199,7 @@ def test_history_sorted_newest_first(owner_headers):
     assert analyses[1]["predicted_grade"] == 1
 
 
-def test_cne_normalization(owner_headers):
+def test_cin_normalization(owner_headers):
 
     response = client.get(
         "/patients/test001/analyses",
@@ -207,7 +207,7 @@ def test_cne_normalization(owner_headers):
     )
 
     assert response.status_code == 200
-    assert response.json()["patient"]["cne"] == "TEST001"
+    assert response.json()["patient"]["cin"] == "TEST001"
 
 
 

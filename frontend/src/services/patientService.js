@@ -1,20 +1,20 @@
 import { ENDPOINTS } from '../config/api';
 
-const CNE_REGEX = /^[A-Z0-9]{1,32}$/;
+const CIN_REGEX = /^[A-Z0-9]{1,32}$/;
 
-export function normalizeCne(raw) {
+export function normalizeCin(raw) {
   return String(raw || '')
     .trim()
     .toUpperCase();
 }
 
-export function validateCneFormat(raw) {
-  const normalized = normalizeCne(raw);
+export function validateCinFormat(raw) {
+  const normalized = normalizeCin(raw);
   if (!normalized) {
-    return 'Veuillez saisir un identifiant CNE.';
+    return 'Veuillez saisir un identifiant CIN.';
   }
-  if (!CNE_REGEX.test(normalized)) {
-    return 'Format de CNE invalide : utilisez uniquement des lettres (A-Z) et des chiffres (0-9), sans espaces (32 caractères max.).';
+  if (!CIN_REGEX.test(normalized)) {
+    return 'Format de CIN invalide : utilisez uniquement des lettres (A-Z) et des chiffres (0-9), sans espaces (32 caractères max.).';
   }
   return '';
 }
@@ -41,23 +41,23 @@ async function extractErrorDetail(response) {
 }
 
 /**
- * Récupère la fiche d'un patient autorisé et l'historique de ses analyses par CNE.
- * Endpoint : GET /patients/{cne}/analyses
+ * Récupère la fiche d'un patient autorisé et l'historique de ses analyses par CIN.
+ * Endpoint : GET /patients/{cin}/analyses
  *
- * @param {string} rawCne
+ * @param {string} rawCin
  * @param {string} token
- * @returns {Promise<{ patient: { id: number, cne: string, full_name: string }, total_analyses: number, analyses: Array<object> }>}
+ * @returns {Promise<{ patient: { id: number, cin: string, full_name: string }, total_analyses: number, analyses: Array<object> }>}
  */
-export async function getPatientHistory(rawCne, token) {
-  const validationError = validateCneFormat(rawCne);
+export async function getPatientHistory(rawCin, token) {
+  const validationError = validateCinFormat(rawCin);
   if (validationError) {
     throw createServiceError(validationError, 422);
   }
 
-  const cne = normalizeCne(rawCne);
+  const cin = normalizeCin(rawCin);
   let response;
   try {
-    response = await fetch(ENDPOINTS.PATIENT_ANALYSES(cne), {
+    response = await fetch(ENDPOINTS.PATIENT_ANALYSES(cin), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -85,13 +85,13 @@ export async function getPatientHistory(rawCne, token) {
     }
     if (response.status === 404) {
       throw createServiceError(
-        `Aucun dossier patient accessible trouvé pour le CNE « ${cne} ». Vérifiez le CNE ou enregistrez ce patient.`,
+        `Aucun dossier patient accessible trouvé pour le CIN « ${cin} ». Vérifiez le CIN ou enregistrez ce patient.`,
         404
       );
     }
     if (response.status === 422) {
       throw createServiceError(
-        'Format de CNE invalide (lettres et chiffres ASCII uniquement, sans espaces).',
+        'Format de CIN invalide (lettres et chiffres ASCII uniquement, sans espaces).',
         422
       );
     }
@@ -106,23 +106,23 @@ export async function getPatientHistory(rawCne, token) {
 }
 
 /**
- * Récupère un patient autorisé par CNE.
- * Endpoint : GET /patients/by-cne/{cne}
+ * Récupère un patient autorisé par CIN.
+ * Endpoint : GET /patients/by-cin/{cin}
  *
- * @param {string} rawCne
+ * @param {string} rawCin
  * @param {string} token
- * @returns {Promise<{ id: number, cne: string, full_name: string }>}
+ * @returns {Promise<{ id: number, cin: string, full_name: string }>}
  */
-export async function getPatientByCne(rawCne, token) {
-  const validationError = validateCneFormat(rawCne);
+export async function getPatientByCin(rawCin, token) {
+  const validationError = validateCinFormat(rawCin);
   if (validationError) {
     throw createServiceError(validationError, 422);
   }
 
-  const cne = normalizeCne(rawCne);
+  const cin = normalizeCin(rawCin);
   let response;
   try {
-    response = await fetch(ENDPOINTS.PATIENT_BY_CNE(cne), {
+    response = await fetch(ENDPOINTS.PATIENT_BY_CIN(cin), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -144,7 +144,7 @@ export async function getPatientByCne(rawCne, token) {
     }
     if (response.status === 404) {
       throw createServiceError(
-        `Aucun patient accessible trouvé pour le CNE « ${cne} ».`,
+        `Aucun patient accessible trouvé pour le CIN « ${cin} ».`,
         404
       );
     }
@@ -162,12 +162,12 @@ export async function getPatientByCne(rawCne, token) {
  * Enregistre un nouveau patient (ou retourne le dossier existant s'il appartient au médecin).
  * Endpoint : POST /patients
  *
- * @param {{ cne: string, fullName: string }} payload
+ * @param {{ cin: string, fullName: string }} payload
  * @param {string} token
- * @returns {Promise<{ patient: { id: number, cne: string, full_name: string }, created: boolean }>}
+ * @returns {Promise<{ patient: { id: number, cin: string, full_name: string }, created: boolean }>}
  */
-export async function registerPatient({ cne: rawCne, fullName }, token) {
-  const validationError = validateCneFormat(rawCne);
+export async function registerPatient({ cin: rawCin, fullName }, token) {
+  const validationError = validateCinFormat(rawCin);
   if (validationError) {
     throw createServiceError(validationError, 422);
   }
@@ -179,7 +179,7 @@ export async function registerPatient({ cne: rawCne, fullName }, token) {
     throw createServiceError('Veuillez renseigner le nom complet du patient.', 422);
   }
 
-  const cne = normalizeCne(rawCne);
+  const cin = normalizeCin(rawCin);
 
   let response;
   try {
@@ -190,7 +190,7 @@ export async function registerPatient({ cne: rawCne, fullName }, token) {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        cne,
+        cin,
         full_name: normalizedName,
       }),
     });
@@ -218,19 +218,19 @@ export async function registerPatient({ cne: rawCne, fullName }, token) {
       const detail = await extractErrorDetail(response);
       if (detail.toLowerCase().includes('name does not match')) {
         throw createServiceError(
-          `Le CNE « ${cne} » existe déjà avec un nom différent. Vérifiez les informations du patient.`,
+          `Le CIN « ${cin} » existe déjà avec un nom différent. Vérifiez les informations du patient.`,
           409
         );
       }
       throw createServiceError(
-        `Le CNE « ${cne} » est déjà associé à un autre dossier médecin ou ne peut pas être enregistré.`,
+        `Le CIN « ${cin} » est déjà associé à un autre dossier médecin ou ne peut pas être enregistré.`,
         409
       );
     }
     if (response.status === 422) {
       const detail = await extractErrorDetail(response);
       throw createServiceError(
-        detail || 'Données patient invalides. Vérifiez le CNE et le nom complet.',
+        detail || 'Données patient invalides. Vérifiez le CIN et le nom complet.',
         422
       );
     }

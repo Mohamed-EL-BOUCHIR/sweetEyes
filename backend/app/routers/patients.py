@@ -10,7 +10,7 @@ from app.schemas.patient import (
 from app.services.patient_service import (
     register_patient,
     get_patient_history,
-    get_patient_by_cne
+    get_patient_by_cin
 )
 
 
@@ -21,16 +21,16 @@ router = APIRouter(
 
 
 @router.get(
-    "/{cne}/analyses",
+    "/{cin}/analyses",
     response_model=PatientHistoryResponse
 )
 def patient_history(
-    cne: str,
+    cin: str,
     current_doctor: DoctorProfile = Depends(get_current_doctor)
 ) -> PatientHistoryResponse:
 
     return get_patient_history(
-        cne=cne,
+        cin=cin,
         current_doctor=current_doctor
     )
 
@@ -65,15 +65,15 @@ def create_patient(
 
 
 @router.get(
-    "/by-cne/{cne}",
+    "/by-cin/{cin}",
     response_model=PatientResponse
 )
 def retrieve_patient(
-    cne: str,
+    cin: str,
     current_doctor: DoctorProfile = Depends(get_current_doctor)
 ) -> PatientResponse:
 
-    return get_patient_by_cne(
-        cne=cne,
+    return get_patient_by_cin(
+        cin=cin,
         current_doctor=current_doctor
     )
