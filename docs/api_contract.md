@@ -243,3 +243,125 @@ Les données utilisées pour les tests sont fictives.
 Pour un usage en production, la confidentialité des CNE
 dans les URL, les journaux et les réponses de conflit
 doit faire l'objet de mesures complémentaires.
+
+---
+
+## SCRUM-74 — Gestion des examens
+
+Tous les endpoints suivants nécessitent une authentification Bearer.
+
+### Enregistrement d'une analyse
+
+**Endpoint :** `POST /analyses`
+
+**Format :** `multipart/form-data`
+
+| Paramètre | Type | Obligatoire |
+|---|---|---|
+| patient_id | integer | Oui |
+| image | JPEG / PNG | Oui |
+
+Le backend effectue les opérations suivantes :
+
+1. Vérification des droits d'accès au patient.
+2. Validation technique de l'image.
+3. Vérification du caractère rétinien de l'image.
+4. Prédiction du stade par le modèle EfficientNet-B0.
+5. Enregistrement du résultat dans la base de données.
+6. Retour de l'analyse enregistrée.
+
+**Réponse :** `201 Created`
+
+Exemple :
+
+```json
+{
+  "id": 4,
+  "patient_id": 4,
+  "analyzed_at": "2026-12-19T20:30:54Z",
+  "predicted_grade": 3,
+  "confidence": 0.591,
+  "validated_grade": null,
+  "validated_at": null,
+  "model_version": "efficientnetb0_finetuned_patched.keras",
+  "notes": null
+}
+```
+
+Le stade prédit et le score de confiance sont calculés par
+le backend et ne sont pas fournis par le frontend.
+
+Aucune analyse n'est enregistrée si la validation de l'image
+ou la prédiction échoue.
+
+### Consultation et filtrage des analyses
+
+**Endpoint :** `GET /analyses`
+
+**Paramètres facultatifs :**
+
+| Paramètre | Description |
+|---|---|
+| cne | CNE du patient |
+| date_from | Date de début (YYYY-MM-DD) |
+| date_to | Date de fin (YYYY-MM-DD) |
+| predicted_grade | Stade prédit (0 à 4) |
+| validated_grade | Stade validé (0 à 4) |
+| validation_status | pending ou validated |
+| limit | Nombre maximal de résultats (20 par défaut, 100 maximum) |
+| offset | Nombre de résultats à ignorer (0 par défaut) |
+
+Les analyses sont triées de la plus récente à la plus ancienne.
+
+La réponse contient :
+
+- `total` : nombre total d'analyses correspondant aux filtres.
+- `limit` : limite de pagination.
+- `offset` : décalage de pagination.
+- `analyses` : liste des analyses avec les informations du patient.
+
+**Réponse :** `200 OK`
+
+Un médecin ne peut consulter que les analyses auxquelles
+il est autorisé à accéder.
+
+### Consultation des détails d'une analyse
+
+**Endpoint :** `GET /analyses/{analysis_id}`
+
+Retourne les informations détaillées d'un examen :
+
+- Identifiant de l'analyse.
+- Informations du patient.
+- Date de l'analyse.
+- Stade prédit par l'IA.
+- Score de confiance.
+- Stade validé par le médecin.
+- Date de validation.
+- Version du modèle.
+- Notes médicales.
+- Scores de classification, lorsqu'ils sont disponibles.
+- Métadonnées des ordonnances associées.
+
+**Réponse :** `200 OK`
+
+Une analyse inexistante ou inaccessible retourne une erreur
+`404 Not Found`.
+
+La génération et le téléchargement des documents PDF
+relèvent de la US13.
+
+### Compatibilité avec les fonctionnalités existantes
+
+L'endpoint `POST /predict` reste disponible pour effectuer
+une prédiction sans enregistrer d'analyse.
+
+L'endpoint `GET /patients/{cne}/analyses` reste disponible
+pour consulter l'historique d'un patient.
+
+La confirmation ou la correction du stade prédit relève
+de la US20.
+
+SweetEyes reste un prototype académique et ne constitue
+pas un dispositif de diagnostic médical validé.
+
