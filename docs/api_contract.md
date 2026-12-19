@@ -128,3 +128,118 @@ Le modèle IA implémente l'interface `BaseModel` (`backend/app/models/base_mode
 | :--- | :--- |
 | `doctor` | Accès uniquement aux dossiers patients, analyses et données rattachés à son propre `id` (`ensure_patient_record_access`, `ensure_doctor_account_access`, `get_accessible_doctor_id`). Tout accès inter-comptes renvoie `403 Forbidden`. |
 | `admin` | Accès complet aux routes réservées (`require_admin` / `require_roles("admin")`) et aux ressources de tous les médecins. |
+
+## Gestion des patients — SCRUM-73
+
+Les endpoints de gestion des patients nécessitent une
+session authentifiée.
+
+### Authentification
+
+Header obligatoire :
+
+```http
+Authorization: Bearer <access_token>
+```
+
+### 1. Enregistrer un patient
+
+**Endpoint :** `POST /patients`
+
+**Content-Type :** `application/json`
+
+#### Corps de la requête
+
+```json
+{
+    "cne": "DEMO202601",
+    "full_name": "Patient Test"
+}
+```
+
+#### Règles métier
+
+- Le CNE est obligatoire, unique et normalisé en majuscules.
+- Le CNE doit contenir uniquement des caractères
+  alphanumériques ASCII, avec un maximum de 32 caractères.
+- Le nom complet est obligatoire.
+- Le médecin propriétaire est déterminé automatiquement
+  à partir de la session authentifiée.
+- Un patient existant et accessible est réutilisé si
+  son nom correspond.
+- Aucun dossier existant n'est écrasé.
+
+#### Exemple de réponse
+
+```json
+{
+    "id": 4,
+    "cne": "DEMO202601",
+    "full_name": "Patient Test"
+}
+```
+
+#### Codes HTTP
+
+| Code | Description |
+|---|---|
+| 201 | Patient créé avec succès |
+| 200 | Patient existant retourné |
+| 401 | Authentification requise |
+| 403 | Rôle non autorisé |
+| 409 | Conflit lors de l'enregistrement |
+| 422 | Données invalides |
+
+### 2. Rechercher un patient
+
+**Endpoint :** `GET /patients/by-cne/{cne}`
+
+Exemple :
+
+```http
+GET /patients/by-cne/DEMO202601
+```
+
+#### Exemple de réponse
+
+```json
+{
+    "id": 4,
+    "cne": "DEMO202601",
+    "full_name": "Patient Test"
+}
+```
+
+#### Codes HTTP
+
+| Code | Description |
+|---|---|
+| 200 | Patient trouvé |
+| 401 | Authentification requise |
+| 403 | Rôle non autorisé |
+| 404 | Patient introuvable ou inaccessible |
+| 422 | Format du CNE invalide |
+
+### 3. Consulter l'historique des analyses
+
+**Endpoint :** `GET /patients/{cne}/analyses`
+
+Les analyses autorisées sont retournées dans l'ordre
+chronologique décroissant.
+
+Un patient sans analyse possède un historique vide.
+
+Les règles d'accès dépendent du rôle et du médecin
+associé aux dossiers.
+
+### Confidentialité
+
+Les réponses ne contiennent ni les identifiants internes
+des médecins propriétaires ni les informations sensibles
+d'authentification.
+
+Les données utilisées pour les tests sont fictives.
+
+Pour un usage en production, la confidentialité des CNE
+dans les URL, les journaux et les réponses de conflit
+doit faire l'objet de mesures complémentaires.

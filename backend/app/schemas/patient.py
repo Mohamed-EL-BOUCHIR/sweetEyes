@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class PatientResponse(BaseModel):
@@ -31,3 +32,32 @@ class PatientHistoryResponse(BaseModel):
     patient: PatientResponse
     total_analyses: int = Field(ge=0)
     analyses: list[AnalysisHistoryItem]
+
+
+
+class PatientCreate(BaseModel):
+    cne: str = Field(min_length=1, max_length=32)
+    full_name: str = Field(min_length=1, max_length=200)
+
+    @field_validator("cne", mode="before")
+    @classmethod
+    def normalize_cne(cls, value):
+
+        if not isinstance(value, str):
+            raise ValueError("CNE must be a string")
+
+        value = value.strip().upper()
+
+        if not value.isascii() or not value.isalnum():
+            raise ValueError("Invalid CNE format")
+
+        return value
+
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def normalize_name(cls, value):
+
+        if not isinstance(value, str):
+            raise ValueError("Name must be a string")
+
+        return " ".join(value.split())
