@@ -11,7 +11,13 @@ const NAMED_GRADE_KEYS = [
 /**
  * Crée une erreur d'analyse structurée pour un affichage clair dans l'interface.
  */
-function createAnalysisError({ kind, title, message, status = 0, canRetry = true }) {
+export function createAnalysisError({
+  kind,
+  title,
+  message,
+  status = 0,
+  canRetry = true,
+}) {
   const err = new Error(message);
   err.kind = kind;
   err.title = title;
@@ -24,7 +30,7 @@ function createAnalysisError({ kind, title, message, status = 0, canRetry = true
  * Classifie une réponse d'erreur HTTP du backend (/predict) en catégorie métier
  * compréhensible pour le médecin (non rétinienne, incertaine, fichier invalide, serveur...).
  */
-function classifyHttpError(status, errorBody) {
+export function classifyHttpError(status, errorBody) {
   const rawDetail =
     typeof errorBody?.detail === 'string'
       ? errorBody.detail

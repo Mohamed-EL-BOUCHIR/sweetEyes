@@ -10,6 +10,11 @@ export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 
 export const ENDPOINTS = {
   PREDICT: `${API_BASE_URL}/predict`,
+  ANALYSES: `${API_BASE_URL}/analyses`,
+  ANALYSIS_BY_ID: (analysisId) =>
+    `${API_BASE_URL}/analyses/${encodeURIComponent(analysisId)}`,
+  ANALYSIS_VALIDATION: (analysisId) =>
+    `${API_BASE_URL}/analyses/${encodeURIComponent(analysisId)}/validation`,
   AUTH_LOGIN: `${API_BASE_URL}/auth/login`,
   AUTH_LOGOUT: `${API_BASE_URL}/auth/logout`,
   AUTH_ME: `${API_BASE_URL}/auth/me`,
@@ -18,6 +23,9 @@ export const ENDPOINTS = {
     `${API_BASE_URL}/patients/by-cin/${encodeURIComponent(cin)}`,
   PATIENT_ANALYSES: (cin) =>
     `${API_BASE_URL}/patients/${encodeURIComponent(cin)}/analyses`,
+  PRESCRIPTIONS: `${API_BASE_URL}/prescriptions`,
+  PRESCRIPTION_PDF: (prescriptionId) =>
+    `${API_BASE_URL}/prescriptions/${encodeURIComponent(prescriptionId)}/pdf`,
 };
 
 export const MODEL_INFO = {

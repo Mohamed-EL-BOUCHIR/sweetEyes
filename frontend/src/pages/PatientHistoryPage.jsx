@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Calendar,
@@ -17,6 +17,7 @@ import {
   User,
   UserPlus,
 } from 'lucide-react';
+import MedicalValidationPanel from '../components/MedicalValidationPanel';
 import { DR_GRADES, getGradeInfo } from '../constants/drGrades';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -79,9 +80,12 @@ function formatPercent(value) {
 export default function PatientHistoryPage() {
   const { token, doctor, handleSessionExpired } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialCinParam = searchParams.get('cin') || '';
 
   // Search state
-  const [searchCin, setSearchCin] = useState('');
+  const [searchCin, setSearchCin] = useState(normalizeCin(initialCinParam));
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [historyData, setHistoryData] = useState(null);
@@ -115,39 +119,73 @@ export default function PatientHistoryPage() {
     );
   }, [doctor]);
 
-  const loadHistoryForCin = async (rawCin) => {
-    const validationErr = validateCinFormat(rawCin);
-    if (validationErr) {
-      setSearchError(validationErr);
-      return;
-    }
-
-    const normalized = normalizeCin(rawCin);
-    setSearchCin(normalized);
-    setSearchError('');
-    setIsSearching(true);
-    setExpandedId(null);
-
-    try {
-      const data = await getPatientHistory(normalized, token);
-      setHistoryData(data);
-      setStageFilter('all');
-      setValidationFilter('all');
-    } catch (err) {
-      if (err?.status === 401) {
-        handleSessionExpired();
-        navigate('/login', { replace: true });
+  const loadHistoryForCin = useCallback(
+    async (rawCin, { syncUrl = true } = {}) => {
+      const validationErr = validateCinFormat(rawCin);
+      if (validationErr) {
+        setSearchError(validationErr);
         return;
       }
-      setHistoryData(null);
-      setSearchError(
-        err instanceof Error
-          ? err.message
-          : "Impossible de charger l'historique du patient."
-      );
-    } finally {
-      setIsSearching(false);
+
+      const normalized = normalizeCin(rawCin);
+      setSearchCin(normalized);
+      setSearchError('');
+      setIsSearching(true);
+      setExpandedId(null);
+
+      try {
+        const data = await getPatientHistory(normalized, token);
+        setHistoryData(data);
+        setStageFilter('all');
+        setValidationFilter('all');
+        if (syncUrl) {
+          setSearchParams({ cin: data.patient.cin }, { replace: true });
+        }
+      } catch (err) {
+        if (err?.status === 401) {
+          handleSessionExpired();
+          navigate('/login', { replace: true });
+          return;
+        }
+        setHistoryData(null);
+        setSearchError(
+          err instanceof Error
+            ? err.message
+            : "Impossible de charger l'historique du patient."
+        );
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [token, handleSessionExpired, navigate, setSearchParams]
+  );
+
+  useEffect(() => {
+    if (initialCinParam && token) {
+      loadHistoryForCin(initialCinParam, { syncUrl: false });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCinParam, token]);
+
+  const handleAnalysisValidated = (updatedAnalysis) => {
+    setHistoryData((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      return {
+        ...prev,
+        analyses: prev.analyses.map((item) =>
+          item.id === updatedAnalysis.id
+            ? {
+                ...item,
+                validated_grade: updatedAnalysis.validated_grade,
+                validated_at: updatedAnalysis.validated_at,
+                notes: updatedAnalysis.notes,
+              }
+            : item
+        ),
+      };
+    });
   };
 
   const handleSearchSubmit = async (event) => {
@@ -492,7 +530,10 @@ export default function PatientHistoryPage() {
               </div>
             </div>
 
-            <Link to="/analyze" className={styles.secondaryLinkBtn}>
+            <Link
+              to={`/analyze?cin=${encodeURIComponent(historyData.patient.cin)}`}
+              className={styles.secondaryLinkBtn}
+            >
               <Microscope size={16} aria-hidden="true" />
               <span>Nouvelle analyse</span>
             </Link>
@@ -556,7 +597,10 @@ export default function PatientHistoryPage() {
                 Ce dossier patient est prêt. Lancez une analyse rétinienne pour
                 y associer un premier examen.
               </p>
-              <Link to="/analyze" className={styles.primaryBtn}>
+              <Link
+                to={`/analyze?cin=${encodeURIComponent(historyData.patient.cin)}`}
+                className={styles.primaryBtn}
+              >
                 <Microscope size={16} aria-hidden="true" />
                 <span>Lancer une analyse</span>
               </Link>
@@ -706,15 +750,38 @@ export default function PatientHistoryPage() {
                           </div>
                           <div>
                             <dt>Rapport / Ordonnance PDF</dt>
-                            <dd className={styles.pdfHint}>
-                              <FileText size={14} aria-hidden="true" />
-                              <span>
-                                Génération PDF disponible dès connexion de US13
-                                (SCRUM-48 / SCRUM-76)
-                              </span>
+                            <dd>
+                              {analysis.validated_grade !== null ? (
+                                <Link
+                                  to={`/reports?cin=${encodeURIComponent(
+                                    historyData.patient.cin
+                                  )}&analysisId=${analysis.id}`}
+                                  className={styles.reportActionLink}
+                                >
+                                  <FileText size={14} aria-hidden="true" />
+                                  <span>Rédiger un rapport / ordonnance</span>
+                                </Link>
+                              ) : (
+                                <span className={styles.pdfHint}>
+                                  <FileText size={14} aria-hidden="true" />
+                                  <span>
+                                    Validez d&apos;abord le stade ci-dessous
+                                    pour rédiger un rapport officiel.
+                                  </span>
+                                </span>
+                              )}
                             </dd>
                           </div>
                         </dl>
+
+                        <div className={styles.validationDrawerSection}>
+                          <MedicalValidationPanel
+                            analysis={analysis}
+                            patientCin={historyData.patient.cin}
+                            onValidated={handleAnalysisValidated}
+                            compact
+                          />
+                        </div>
                       </div>
                     )}
                   </li>
