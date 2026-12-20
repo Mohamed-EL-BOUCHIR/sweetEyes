@@ -228,3 +228,15 @@
     padding-block: var(--space-6);
   }
 }
+
+@media print {
+  .header,
+  .footer {
+    display: none;
+  }
+
+  .main {
+    max-inline-size: none;
+    padding: 0;
+  }
+}
