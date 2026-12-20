@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
-  Download,
   Edit3,
   Eye,
   FileText,
@@ -25,10 +24,7 @@ import {
   normalizeCin,
   validateCinFormat,
 } from '../services/patientService';
-import {
-  createPrescription,
-  downloadPrescriptionPdf,
-} from '../services/prescriptionService';
+import { createMedicalDocument } from '../services/prescriptionService';
 import styles from './ReportPrescriptionPage.module.css';
 
 const SEEDED_PATIENTS_BY_DOCTOR = [
@@ -115,8 +111,7 @@ export default function ReportPrescriptionPage() {
   const [isConfirmedCheckbox, setIsConfirmedCheckbox] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [endpointPendingNotice, setEndpointPendingNotice] = useState('');
-  const [savedPrescription, setSavedPrescription] = useState(null);
+  const [savedDocument, setSavedDocument] = useState(null);
 
   useEffect(() => {
     document.title = 'Rapport & Ordonnance | Sweet Eyes';
@@ -147,9 +142,8 @@ export default function ReportPrescriptionPage() {
       setPatientError('');
       setIsLoadingPatient(true);
       setIsPreviewMode(false);
-      setSavedPrescription(null);
+      setSavedDocument(null);
       setSubmitError('');
-      setEndpointPendingNotice('');
 
       try {
         const data = await getPatientHistory(normalized, token);
@@ -228,7 +222,6 @@ export default function ReportPrescriptionPage() {
     event.preventDefault();
     setFormError('');
     setSubmitError('');
-    setEndpointPendingNotice('');
 
     if (!patientHistory?.patient || !selectedAnalysis) {
       setFormError(
@@ -274,74 +267,38 @@ export default function ReportPrescriptionPage() {
 
     setIsSubmitting(true);
     setSubmitError('');
-    setEndpointPendingNotice('');
 
     const payload = {
-      patient_id: patientHistory.patient.id,
       analysis_id: selectedAnalysis.id,
-      diagnosis_note: diagnosisNote.trim(),
-      recommendations: recommendations.trim(),
+      document_type: items.length > 0 ? 'prescription' : 'report',
+      diagnosis_note: diagnosisNote.trim() || null,
+      recommendations: recommendations.trim() || null,
       follow_up_date: followUpDate || null,
       items: items.map((item) => ({
         item_name: item.item_name.trim(),
-        dosage: item.dosage.trim() || 'N/A',
-        frequency: item.frequency.trim() || 'N/A',
-        duration: item.duration.trim() || 'N/A',
-        instructions: item.instructions.trim() || '',
+        dosage: item.dosage.trim() || null,
+        frequency: item.frequency.trim() || null,
+        duration: item.duration.trim() || null,
+        instructions: item.instructions.trim() || null,
       })),
     };
 
     try {
-      const created = await createPrescription(payload, token);
-      setSavedPrescription(created);
-      if (created?.id) {
-        try {
-          await downloadPrescriptionPdf(
-            created.id,
-            token,
-            `rapport-${patientHistory.patient.cin}-examen-${selectedAnalysis.id}.pdf`
-          );
-        } catch {
-          // L'ordonnance est enregistrée ; le médecin peut retenter le téléchargement ou imprimer
-        }
-      }
+      const created = await createMedicalDocument(payload, token);
+      setSavedDocument(created);
     } catch (err) {
       if (err?.status === 401) {
         handleSessionExpired();
         navigate('/login', { replace: true });
         return;
       }
-      if (err?.isEndpointPending) {
-        setEndpointPendingNotice(err.message);
-      } else {
-        setSubmitError(
-          err instanceof Error
-            ? err.message
-            : "Une erreur est survenue lors de la génération du rapport."
-        );
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleDownloadSavedPdf = async () => {
-    if (!savedPrescription?.id) {
-      return;
-    }
-    setSubmitError('');
-    try {
-      await downloadPrescriptionPdf(
-        savedPrescription.id,
-        token,
-        `rapport-${patientHistory.patient.cin}-examen-${selectedAnalysis.id}.pdf`
-      );
-    } catch (err) {
       setSubmitError(
         err instanceof Error
           ? err.message
-          : 'Impossible de télécharger le fichier PDF.'
+          : "Une erreur est survenue lors de l'enregistrement du document."
       );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -829,7 +786,6 @@ export default function ReportPrescriptionPage() {
               onClick={() => {
                 setIsPreviewMode(false);
                 setSubmitError('');
-                setEndpointPendingNotice('');
               }}
               disabled={isSubmitting}
             >
@@ -857,11 +813,11 @@ export default function ReportPrescriptionPage() {
                     }).format(new Date())}
                   </strong>
                 </p>
-                {savedPrescription?.reference && (
+                {savedDocument?.snapshot?.reference && (
                   <p>
                     Référence :{' '}
                     <code className={styles.docCode}>
-                      {savedPrescription.reference}
+                      {savedDocument.snapshot.reference}
                     </code>
                   </p>
                 )}
@@ -979,27 +935,24 @@ export default function ReportPrescriptionPage() {
               </div>
             )}
 
-            {endpointPendingNotice && (
-              <div className={styles.warningBox} role="status">
-                <AlertTriangle size={18} className={styles.alertIcon} aria-hidden="true" />
-                <span>{endpointPendingNotice}</span>
-              </div>
-            )}
-
-            {savedPrescription && (
+            {savedDocument && (
               <div className={styles.successBox} role="status">
                 <CheckCircle2 size={18} className={styles.alertIcon} aria-hidden="true" />
                 <span>
-                  Rapport / ordonnance enregistré avec succès
-                  {savedPrescription.reference
-                    ? ` (réf. ${savedPrescription.reference})`
+                  {savedDocument.snapshot?.document_type === 'prescription'
+                    ? 'Ordonnance enregistrée'
+                    : 'Rapport médical enregistré'}{' '}
+                  avec succès
+                  {savedDocument.snapshot?.reference
+                    ? ` (réf. ${savedDocument.snapshot.reference})`
                     : ''}
-                  .
+                  . Vous pouvez maintenant l&apos;imprimer ou l&apos;enregistrer
+                  en PDF.
                 </span>
               </div>
             )}
 
-            {!savedPrescription && (
+            {!savedDocument && (
               <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
@@ -1019,7 +972,7 @@ export default function ReportPrescriptionPage() {
             )}
 
             <div className={styles.confirmActions}>
-              {!savedPrescription ? (
+              {!savedDocument && (
                 <button
                   type="button"
                   className={styles.primaryBtn}
@@ -1029,24 +982,15 @@ export default function ReportPrescriptionPage() {
                   <FileText size={16} aria-hidden="true" />
                   <span>
                     {isSubmitting
-                      ? 'Enregistrement et génération...'
-                      : 'Confirmer et enregistrer (PDF)'}
+                      ? 'Enregistrement en cours...'
+                      : 'Confirmer et enregistrer le document'}
                   </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.primaryBtn}
-                  onClick={handleDownloadSavedPdf}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  <span>Télécharger le PDF serveur</span>
                 </button>
               )}
 
               <button
                 type="button"
-                className={styles.secondaryBtn}
+                className={savedDocument ? styles.primaryBtn : styles.secondaryBtn}
                 onClick={() => window.print()}
               >
                 <Printer size={16} aria-hidden="true" />

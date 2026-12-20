@@ -23,23 +23,37 @@ async function extractDetail(response) {
 }
 
 /**
- * Enregistre un rapport médical / ordonnance auprès du backend (SCRUM-48).
- * Aligné sur le schéma SQLite (prescriptions + prescription_items).
+ * Crée et enregistre un rapport médical ou une ordonnance via POST /documents (SCRUM-89).
+ *
+ * Contrat exact backend (DocumentCreate, extra="forbid") :
+ * - analysis_id: int (> 0)
+ * - document_type: "report" | "prescription"
+ * - diagnosis_note: string | null (<= 2000)
+ * - recommendations: string | null (<= 2000)
+ * - follow_up_date: "YYYY-MM-DD" | null
+ * - items: Array<{ item_name, dosage?, frequency?, duration?, instructions? }>
  *
  * @param {{
- *   patient_id: number,
  *   analysis_id: number,
- *   diagnosis_note: string,
- *   recommendations: string,
+ *   document_type: 'report' | 'prescription',
+ *   diagnosis_note: string | null,
+ *   recommendations: string | null,
  *   follow_up_date: string | null,
- *   items: Array<{ item_name: string, dosage: string, frequency: string, duration: string, instructions: string }>
+ *   items: Array<{
+ *     item_name: string,
+ *     dosage: string | null,
+ *     frequency: string | null,
+ *     duration: string | null,
+ *     instructions: string | null
+ *   }>
  * }} payload
  * @param {string} token
+ * @returns {Promise<{ id: number, status: string, snapshot: object }>}
  */
-export async function createPrescription(payload, token) {
+export async function createMedicalDocument(payload, token) {
   let response;
   try {
-    response = await fetch(ENDPOINTS.PRESCRIPTIONS, {
+    response = await fetch(ENDPOINTS.DOCUMENTS, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -63,21 +77,39 @@ export async function createPrescription(payload, token) {
     }
     if (response.status === 403) {
       throw createServiceError(
-        "Vous n'avez pas l'autorisation de créer une ordonnance pour ce patient.",
+        "Seul un compte médecin actif propriétaire de l'examen peut émettre un rapport ou une ordonnance.",
         403
       );
     }
-    if (response.status === 404 || response.status === 405) {
+    if (response.status === 404) {
       throw createServiceError(
-        "L'endpoint backend de génération PDF (SCRUM-48) n'est pas encore activé sur le serveur. Vous pouvez néanmoins imprimer ou enregistrer cet aperçu au format PDF dès maintenant.",
-        response.status,
-        { isEndpointPending: true }
+        "Examen introuvable ou non associé à votre compte médecin.",
+        404
       );
     }
+    if (response.status === 409) {
+      const detail = await extractDetail(response);
+      throw createServiceError(
+        detail.toLowerCase().includes('validated')
+          ? "Cet examen doit d'abord être validé médicalement (US20) avant d'émettre un document officiel."
+          : detail ||
+              "Un conflit empêche l'enregistrement de ce document (vérifiez la validation médicale de l'examen).",
+        409
+      );
+    }
+    if (response.status === 422) {
+      const detail = await extractDetail(response);
+      throw createServiceError(
+        detail ||
+          'Données du document invalides. Vérifiez les champs saisis puis réessayez.',
+        422
+      );
+    }
+
     const detail = await extractDetail(response);
     throw createServiceError(
       detail ||
-        `Erreur lors de l'enregistrement du rapport/ordonnance (HTTP ${response.status}).`,
+        `Erreur lors de l'enregistrement du document médical (HTTP ${response.status}).`,
       response.status
     );
   }
@@ -86,19 +118,16 @@ export async function createPrescription(payload, token) {
 }
 
 /**
- * Télécharge le fichier PDF généré côté serveur pour une ordonnance donnée.
- * @param {number | string} prescriptionId
+ * Récupère un document médical enregistré par son identifiant via GET /documents/{id}.
+ *
+ * @param {number | string} documentId
  * @param {string} token
- * @param {string} [filename]
+ * @returns {Promise<{ id: number, status: string, snapshot: object }>}
  */
-export async function downloadPrescriptionPdf(
-  prescriptionId,
-  token,
-  filename = `ordonnance-${prescriptionId}.pdf`
-) {
+export async function getMedicalDocument(documentId, token) {
   let response;
   try {
-    response = await fetch(ENDPOINTS.PRESCRIPTION_PDF(prescriptionId), {
+    response = await fetch(ENDPOINTS.DOCUMENT_BY_ID(documentId), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -106,7 +135,7 @@ export async function downloadPrescriptionPdf(
     });
   } catch {
     throw createServiceError(
-      'Impossible de télécharger le PDF depuis le serveur.',
+      'Impossible de joindre le serveur backend pour charger ce document.',
       0
     );
   }
@@ -120,18 +149,11 @@ export async function downloadPrescriptionPdf(
     }
     const detail = await extractDetail(response);
     throw createServiceError(
-      detail || `Impossible de générer le PDF (HTTP ${response.status}).`,
+      detail ||
+        `Impossible de charger le document médical (HTTP ${response.status}).`,
       response.status
     );
   }
 
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  return response.json();
 }
