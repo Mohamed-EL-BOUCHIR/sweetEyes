@@ -333,6 +333,12 @@ def test_analysis_details(history_data):
         "TEST-RX-001"
     )
 
+    assert data["prescriptions"][0]["document_type"] == (
+    "prescription"
+    )
+
+    assert data["prescriptions"][0]["has_snapshot"] is False
+
 
 def test_analysis_without_scores(history_data):
 

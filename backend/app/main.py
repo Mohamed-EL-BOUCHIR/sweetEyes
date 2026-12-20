@@ -23,6 +23,7 @@ from app.models.efficientnet_model import EfficientNetModel
 
 from app.routers.auth import router as auth_router
 from app.routers.patients import router as patients_router
+from app.routers.documents import router as documents_router
 
 from app.schemas.auth import DoctorProfile
 from app.schemas.prediction import PredictionResponse
@@ -122,6 +123,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(patients_router)
+app.include_router(documents_router)
 
 
 # Dependencies

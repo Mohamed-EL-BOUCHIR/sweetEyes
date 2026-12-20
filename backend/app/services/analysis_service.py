@@ -407,8 +407,10 @@ def get_analysis_by_id(
             SELECT
                 id,
                 reference,
+                document_type,
                 status,
-                created_at
+                created_at,
+                snapshot_json IS NOT NULL AS has_snapshot
 
             FROM prescriptions
 

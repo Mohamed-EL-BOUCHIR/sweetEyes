@@ -41,6 +41,41 @@ def db_session():
     finally:
         conn.close()
 
+def _migrate_prescriptions(
+    conn: sqlite3.Connection
+) -> None:
+
+    columns = {
+        row[1]
+        for row in conn.execute(
+            "PRAGMA table_info(prescriptions)"
+        )
+    }
+
+    if "document_type" not in columns:
+
+        conn.execute(
+            """
+            ALTER TABLE prescriptions
+            ADD COLUMN document_type TEXT NOT NULL
+            DEFAULT 'prescription'
+            CHECK (
+                document_type IN (
+                    'prescription',
+                    'report'
+                )
+            )
+            """
+        )
+
+    if "snapshot_json" not in columns:
+
+        conn.execute(
+            """
+            ALTER TABLE prescriptions
+            ADD COLUMN snapshot_json TEXT NULL
+            """
+        )
 
 def init_db() -> None:
     """Create the doctor accounts and session tables if they do not exist and seed the demo doctor."""
@@ -119,6 +154,9 @@ def init_db() -> None:
                 patient_id INTEGER NOT NULL,
                 doctor_id INTEGER NOT NULL,
                 analysis_id INTEGER NULL,
+                document_type TEXT NOT NULL DEFAULT 'prescription'
+                    CHECK (document_type IN ('prescription', 'report')),
+                snapshot_json TEXT NULL,
                 diagnosis_note TEXT NULL,
                 recommendations TEXT NULL,
                 follow_up_date TEXT NULL,
@@ -132,6 +170,8 @@ def init_db() -> None:
             );
             """
         )
+        _migrate_prescriptions(conn)
+        
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS prescription_items (
