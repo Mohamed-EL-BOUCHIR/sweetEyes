@@ -7,7 +7,8 @@ from app.schemas.analysis import (
     AnalysisListItem,
     AnalysisListResponse,
     AnalysisDetailResponse,
-    PrescriptionSummary
+    PrescriptionSummary,
+    AnalysisValidationRequest
 )
 from app.schemas.prediction import PredictionResponse
 from app.schemas.patient import PatientResponse
@@ -446,3 +447,95 @@ def get_analysis_by_id(
             scores=scores,
             prescriptions=prescriptions
         )
+def validate_analysis(
+    analysis_id: int,
+    data: AnalysisValidationRequest,
+    current_doctor: DoctorProfile
+) -> AnalysisResponse:
+
+    if current_doctor.role != "doctor" or not current_doctor.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied"
+        )
+
+    with db_session() as conn:
+
+        conn.execute("BEGIN IMMEDIATE")
+
+        analysis = conn.execute(
+            """
+            SELECT id, notes
+            FROM analyses
+            WHERE id = ?
+            AND doctor_id = ?
+            """,
+            (analysis_id, current_doctor.id)
+        ).fetchone()
+
+        if analysis is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Analysis not found"
+            )
+
+        prescription = conn.execute(
+            """
+            SELECT 1
+            FROM prescriptions
+            WHERE analysis_id = ?
+            LIMIT 1
+            """,
+            (analysis_id,)
+        ).fetchone()
+
+        if prescription is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Analysis already linked to a prescription"
+            )
+
+        notes = (
+            data.notes
+            if "notes" in data.model_fields_set
+            else analysis["notes"]
+        )
+
+        conn.execute(
+            """
+            UPDATE analyses
+            SET validated_grade = ?,
+                validated_at = ?,
+                notes = ?
+            WHERE id = ?
+            AND doctor_id = ?
+            """,
+            (
+                data.validated_grade,
+                utc_now_iso(),
+                notes,
+                analysis_id,
+                current_doctor.id
+            )
+        )
+
+        updated_analysis = conn.execute(
+            """
+            SELECT
+                id,
+                patient_id,
+                analyzed_at,
+                predicted_grade,
+                confidence,
+                validated_grade,
+                validated_at,
+                model_version,
+                notes
+            FROM analyses
+            WHERE id = ?
+            AND doctor_id = ?
+            """,
+            (analysis_id, current_doctor.id)
+        ).fetchone()
+
+        return AnalysisResponse(**dict(updated_analysis))    
