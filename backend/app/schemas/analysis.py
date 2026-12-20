@@ -6,6 +6,7 @@ from app.schemas.patient import (
 )
 
 from datetime import datetime
+from typing import Literal
 
 class AnalysisResponse(AnalysisHistoryItem):
     patient_id: int
@@ -26,8 +27,10 @@ class AnalysisListResponse(BaseModel):
 class PrescriptionSummary(BaseModel):
     id: int
     reference: str
+    document_type: Literal["report", "prescription"]
     status: str
     created_at: datetime
+    has_snapshot: bool
 
 
 class AnalysisDetailResponse(AnalysisListItem):
