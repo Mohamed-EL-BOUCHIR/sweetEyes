@@ -1,6 +1,11 @@
 import pytest
 import sqlite3
 
+from io import BytesIO
+from pypdf import PdfReader
+
+from app.schemas.document import DocumentSnapshot
+from app.services.pdf_service import render_document_pdf
 
 from fastapi import HTTPException
 
@@ -960,6 +965,24 @@ def test_document_api_cross_doctor_access(
 
     assert retrieval_response.status_code == 404
 
+    preview_response = client.post(
+        "/documents/preview",
+        json={
+            "analysis_id": analysis.id,
+            "document_type": "report"
+        },
+        headers=doctor_auth_headers
+    )
+
+    assert preview_response.status_code == 404
+
+    pdf_response = client.get(
+        f"/documents/{document.id}/pdf",
+        headers=doctor_auth_headers
+    )
+
+    assert pdf_response.status_code == 404
+
     assert count_documents(analysis.id) == 1
 
 def test_document_api_nonexistent_document(
@@ -1041,3 +1064,360 @@ def test_documents_in_analysis_history(
 
     assert "snapshot" not in report_summary
     assert "snapshot" not in prescription_summary
+
+def extract_pdf_text(pdf_bytes):
+
+    reader = PdfReader(BytesIO(pdf_bytes))
+
+    return "\n".join(
+        page.extract_text() or ""
+        for page in reader.pages
+    )
+
+@pytest.mark.parametrize(
+    "document_type",
+    ["report", "prescription"]
+)
+def test_pdf_document_workflow(
+    document_type,
+    api_document_analysis,
+    doctor_auth_headers
+):
+    _, analysis = api_document_analysis
+
+    validation = client.patch(
+        f"/analyses/{analysis.id}/validation",
+        json={"validated_grade": 3},
+        headers=doctor_auth_headers
+    )
+
+    assert validation.status_code == 200
+
+    payload = {
+        "analysis_id": analysis.id,
+        "document_type": document_type,
+        "diagnosis_note": "<b>Observation fictive</b>",
+        "recommendations": "Recommandation de test."
+    }
+
+    if document_type == "prescription":
+
+        payload["items"] = [
+            {
+                "item_name": "Examen fictif",
+                "instructions": "Instruction de test"
+            }
+        ]
+
+    preview = client.post(
+        "/documents/preview",
+        json=payload,
+        headers=doctor_auth_headers
+    )
+
+    assert preview.status_code == 200
+    assert preview.headers["content-type"] == "application/pdf"
+
+    assert "inline" in preview.headers["content-disposition"]
+    assert preview.headers["cache-control"] == "no-store"
+
+    preview_text = extract_pdf_text(preview.content)
+
+    assert "BROUILLON" in preview_text
+    assert "NON ÉMIS" in preview_text
+    assert "Réf :" not in preview_text
+    assert "Émission :" not in preview_text
+
+    assert "<b>Observation fictive</b>" in preview_text
+
+    # Preview must not persist a document.
+
+    assert count_documents(analysis.id) == 0
+
+    issued = client.post(
+        "/documents",
+        json=payload,
+        headers=doctor_auth_headers
+    )
+
+    assert issued.status_code == 201
+
+    document = issued.json()
+
+    assert count_documents(analysis.id) == 1
+
+    download = client.get(
+        f"/documents/{document['id']}/pdf",
+        headers=doctor_auth_headers
+    )
+
+    assert download.status_code == 200
+    assert download.headers["content-type"] == "application/pdf"
+
+    assert "attachment" in download.headers["content-disposition"]
+    assert download.headers["cache-control"] == "no-store"
+
+    text = extract_pdf_text(download.content)
+
+    assert "BROUILLON" not in text
+
+    # Remove whitespace in case the reference wraps.
+
+    compact_text = "".join(text.split())
+
+    assert document["snapshot"]["reference"] in compact_text
+
+    assert "Stade validé : 3" in text
+
+    if document_type == "report":
+
+        assert "RAPPORT MÉDICAL" in text
+        assert "Stade prédit : 2" in text
+
+    else:
+
+        assert "ORDONNANCE" in text
+        assert "Examen fictif" in text
+
+    assert count_documents(analysis.id) == 1
+
+def test_pdf_pending_preview(
+    api_document_analysis,
+    doctor_auth_headers
+):
+    _, analysis = api_document_analysis
+
+    response = client.post(
+        "/documents/preview",
+        json={
+            "analysis_id": analysis.id,
+            "document_type": "report"
+        },
+        headers=doctor_auth_headers
+    )
+
+    assert response.status_code == 409
+
+    assert count_documents(analysis.id) == 0
+
+def test_pdf_authentication_and_role(
+    api_issued_document,
+    api_document_analysis,
+    auth_headers
+):
+    _, analysis = api_document_analysis
+
+    document_id = api_issued_document["id"]
+
+    payload = {
+        "analysis_id": analysis.id,
+        "document_type": "report"
+    }
+
+    anonymous = TestClient(app)
+
+    assert anonymous.post(
+        "/documents/preview",
+        json=payload
+    ).status_code == 401
+
+    assert anonymous.get(
+        f"/documents/{document_id}/pdf"
+    ).status_code == 401
+
+    assert client.post(
+        "/documents/preview",
+        json=payload,
+        headers=auth_headers
+    ).status_code == 403
+
+    assert client.get(
+        f"/documents/{document_id}/pdf",
+        headers=auth_headers
+    ).status_code == 403
+
+    assert count_documents(analysis.id) == 1
+
+@pytest.mark.parametrize(
+    "condition",
+    ["cancelled", "legacy"]
+)
+def test_pdf_unavailable_document(
+    condition,
+    api_issued_document,
+    doctor_auth_headers
+):
+    document_id = api_issued_document["id"]
+
+    with db_session() as conn:
+
+        if condition == "cancelled":
+
+            conn.execute(
+                """
+                UPDATE prescriptions
+                SET status = 'cancelled'
+                WHERE id = ?
+                """,
+                (document_id,)
+            )
+
+        else:
+
+            conn.execute(
+                """
+                UPDATE prescriptions
+                SET snapshot_json = NULL
+                WHERE id = ?
+                """,
+                (document_id,)
+            )
+
+    response = client.get(
+        f"/documents/{document_id}/pdf",
+        headers=doctor_auth_headers
+    )
+
+    assert response.status_code == 409
+
+    missing = client.get(
+        "/documents/999999/pdf",
+        headers=doctor_auth_headers
+    )
+
+    assert missing.status_code == 404
+
+def test_pdf_missing_scores_and_grade_zero(
+    api_issued_document
+):
+    data = api_issued_document["snapshot"]
+
+    data["analysis"]["scores"] = None
+    data["analysis"]["validated_grade"] = 0
+
+    snapshot = DocumentSnapshot.model_validate(data)
+
+    pdf_bytes = render_document_pdf(snapshot)
+
+    text = extract_pdf_text(pdf_bytes)
+
+    assert "Scores détaillés indisponibles." in text
+
+    assert "Stade retenu par le médecin : 0" in text
+
+def test_pdf_multipage_preview(
+    api_document_analysis,
+    doctor_auth_headers
+):
+    _, analysis = api_document_analysis
+
+    validation = client.patch(
+        f"/analyses/{analysis.id}/validation",
+        json={"validated_grade": 3},
+        headers=doctor_auth_headers
+    )
+
+    assert validation.status_code == 200
+
+    items = [
+        {
+            "item_name": f"DEMO-ITEM-{index:02d}",
+
+            "instructions": (
+                "Instruction fictive pour tester le retour "
+                "à la ligne et la pagination. " * 8
+            )
+        }
+
+        for index in range(50)
+    ]
+
+    response = client.post(
+        "/documents/preview",
+        json={
+            "analysis_id": analysis.id,
+            "document_type": "prescription",
+            "items": items
+        },
+        headers=doctor_auth_headers
+    )
+
+    assert response.status_code == 200
+
+    reader = PdfReader(BytesIO(response.content))
+
+    assert len(reader.pages) > 1
+
+    text = extract_pdf_text(response.content)
+
+    for index in range(50):
+
+        assert f"DEMO-ITEM-{index:02d}" in text
+
+    for index, page in enumerate(reader.pages, start=1):
+
+        page_text = page.extract_text() or ""
+
+        assert "BROUILLON - NON ÉMIS" in page_text
+        assert f"Page {index}" in page_text
+
+    assert count_documents(analysis.id) == 0
+
+def test_pdf_issued_snapshot_unchanged(
+    api_issued_document,
+    doctor_auth_headers
+):
+    document_id = api_issued_document["id"]
+
+    snapshot = api_issued_document["snapshot"]
+
+    first_response = client.get(
+        f"/documents/{document_id}/pdf",
+        headers=doctor_auth_headers
+    )
+
+    assert first_response.status_code == 200
+
+    first_text = extract_pdf_text(first_response.content)
+
+    with db_session() as conn:
+
+        conn.execute(
+            """
+            UPDATE patients
+            SET full_name = ?
+            WHERE id = ?
+            """,
+            (
+                "Modified Patient Name",
+                snapshot["patient"]["id"]
+            )
+        )
+
+        conn.execute(
+            """
+            UPDATE doctors
+            SET full_name = ?
+            WHERE id = ?
+            """,
+            (
+                "Modified Doctor Name",
+                snapshot["doctor"]["id"]
+            )
+        )
+
+    second_response = client.get(
+        f"/documents/{document_id}/pdf",
+        headers=doctor_auth_headers
+    )
+
+    assert second_response.status_code == 200
+
+    second_text = extract_pdf_text(
+        second_response.content
+    )
+
+    assert first_text == second_text
+
+    assert "Modified Patient Name" not in second_text
+    assert "Modified Doctor Name" not in second_text

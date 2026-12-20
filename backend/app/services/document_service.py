@@ -132,7 +132,9 @@ def _parse_scores(
 
 def _build_document_snapshot(
     analysis: sqlite3.Row,
-    data: DocumentCreate
+    data: DocumentCreate,
+    *,
+    draft: bool = False
 ) -> DocumentSnapshot:
 
     issued_at = datetime.fromisoformat(
@@ -146,9 +148,10 @@ def _build_document_snapshot(
     )
 
     reference = (
-        f"{prefix}-{issued_at.year}-"
-        f"{uuid4().hex.upper()}"
-    )
+        "BROUILLON"
+        if draft
+        else f"{prefix}-{issued_at.year}-{uuid4().hex.upper()}"
+        )
 
     scores = _parse_scores(
         analysis["scores_json"]
@@ -393,4 +396,25 @@ def get_document_by_id(
                 status_code=500,
                 detail="Stored document information is invalid"
             ) from None
+
+def create_preview_snapshot(
+    data: DocumentCreate,
+    current_doctor: DoctorProfile
+) -> DocumentSnapshot:
+
+    with db_session() as conn:
+
+        conn.execute("PRAGMA query_only = ON")
+
+        analysis = _get_validated_analysis(
+            conn,
+            data.analysis_id,
+            current_doctor
+        )
+
+        return _build_document_snapshot(
+            analysis,
+            data,
+            draft=True
+        )
 
