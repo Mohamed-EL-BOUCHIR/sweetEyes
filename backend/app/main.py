@@ -29,7 +29,8 @@ from app.schemas.prediction import PredictionResponse
 from app.schemas.analysis import (
     AnalysisResponse,
     AnalysisListResponse,
-    AnalysisDetailResponse
+    AnalysisDetailResponse,
+    AnalysisValidationRequest
 )
 
 from app.services.image_service import validate_image
@@ -38,7 +39,8 @@ from app.services.analysis_service import (
     verify_patient_access,
     save_analysis,
     list_analyses,
-    get_analysis_by_id
+    get_analysis_by_id,
+    validate_analysis
 )
 
 from retinal_filter.retinal_validator import (
@@ -111,7 +113,7 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:5173"
     ],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["*"]
 )
 
@@ -301,6 +303,25 @@ def get_analyses(
         offset=offset
     )
 
+# Medical examination validation — SCRUM-71
+
+@app.patch(
+    "/analyses/{analysis_id}/validation",
+    response_model=AnalysisResponse,
+    status_code=200,
+    tags=["Analyses"]
+)
+def update_analysis_validation(
+    data: AnalysisValidationRequest,
+    analysis_id: int = Path(..., gt=0),
+    current_doctor: DoctorProfile = Depends(get_current_doctor)
+) -> AnalysisResponse:
+
+    return validate_analysis(
+        analysis_id=analysis_id,
+        data=data,
+        current_doctor=current_doctor
+    )
 
 # Examination details — SCRUM-74
 

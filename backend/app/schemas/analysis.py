@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from app.schemas.patient import (
     AnalysisHistoryItem,
@@ -33,3 +33,17 @@ class PrescriptionSummary(BaseModel):
 class AnalysisDetailResponse(AnalysisListItem):
     scores: list[float] | None = None
     prescriptions: list[PrescriptionSummary]
+
+class AnalysisValidationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    validated_grade: int = Field(
+        ge=0,
+        le=4,
+        strict=True
+    )
+
+    notes: str | None = Field(
+        default=None,
+        max_length=2000
+    )
