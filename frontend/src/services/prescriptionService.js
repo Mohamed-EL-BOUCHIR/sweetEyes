@@ -198,8 +198,10 @@ export async function previewMedicalDocumentPdf(payload, token) {
 
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
-  const popup = window.open(url, '_blank', 'noopener,noreferrer');
-  if (!popup) {
+  const popup = window.open(url, '_blank');
+  if (popup) {
+    popup.opener = null;
+  } else {
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = 'sweeteyes-brouillon.pdf';
