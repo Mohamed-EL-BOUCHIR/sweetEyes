@@ -24,8 +24,11 @@ export const ENDPOINTS = {
   PATIENT_ANALYSES: (cin) =>
     `${API_BASE_URL}/patients/${encodeURIComponent(cin)}/analyses`,
   DOCUMENTS: `${API_BASE_URL}/documents`,
+  DOCUMENT_PREVIEW: `${API_BASE_URL}/documents/preview`,
   DOCUMENT_BY_ID: (documentId) =>
     `${API_BASE_URL}/documents/${encodeURIComponent(documentId)}`,
+  DOCUMENT_PDF: (documentId) =>
+    `${API_BASE_URL}/documents/${encodeURIComponent(documentId)}/pdf`,
 };
 
 export const MODEL_INFO = {

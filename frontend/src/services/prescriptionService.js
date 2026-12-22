@@ -25,28 +25,7 @@ async function extractDetail(response) {
 /**
  * Crée et enregistre un rapport médical ou une ordonnance via POST /documents (SCRUM-89).
  *
- * Contrat exact backend (DocumentCreate, extra="forbid") :
- * - analysis_id: int (> 0)
- * - document_type: "report" | "prescription"
- * - diagnosis_note: string | null (<= 2000)
- * - recommendations: string | null (<= 2000)
- * - follow_up_date: "YYYY-MM-DD" | null
- * - items: Array<{ item_name, dosage?, frequency?, duration?, instructions? }>
- *
- * @param {{
- *   analysis_id: number,
- *   document_type: 'report' | 'prescription',
- *   diagnosis_note: string | null,
- *   recommendations: string | null,
- *   follow_up_date: string | null,
- *   items: Array<{
- *     item_name: string,
- *     dosage: string | null,
- *     frequency: string | null,
- *     duration: string | null,
- *     instructions: string | null
- *   }>
- * }} payload
+ * @param {object} payload
  * @param {string} token
  * @returns {Promise<{ id: number, status: string, snapshot: object }>}
  */
@@ -156,4 +135,153 @@ export async function getMedicalDocument(documentId, token) {
   }
 
   return response.json();
+}
+
+/**
+ * Génère un aperçu PDF brouillon côté serveur via POST /documents/preview (SCRUM-90)
+ * et l'ouvre dans un nouvel onglet (ou le télécharge si la fenêtre est bloquée).
+ *
+ * @param {object} payload
+ * @param {string} token
+ * @returns {Promise<void>}
+ */
+export async function previewMedicalDocumentPdf(payload, token) {
+  let response;
+  try {
+    response = await fetch(ENDPOINTS.DOCUMENT_PREVIEW, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw createServiceError(
+      "Impossible de joindre le serveur backend pour générer l'aperçu PDF.",
+      0
+    );
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw createServiceError(
+        'Votre session a expiré. Veuillez vous reconnecter.',
+        401
+      );
+    }
+    if (response.status === 403) {
+      throw createServiceError(
+        "Seul un compte médecin actif propriétaire de l'examen peut prévisualiser ce PDF.",
+        403
+      );
+    }
+    if (response.status === 404) {
+      throw createServiceError(
+        "Examen introuvable ou non associé à votre compte médecin.",
+        404
+      );
+    }
+    if (response.status === 409) {
+      throw createServiceError(
+        "Cet examen doit d'abord être validé médicalement (US20) avant de générer un aperçu PDF.",
+        409
+      );
+    }
+    const detail = await extractDetail(response);
+    throw createServiceError(
+      detail ||
+        `Impossible de générer l'aperçu PDF brouillon (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const popup = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!popup) {
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'sweeteyes-brouillon.pdf';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 60000);
+}
+
+/**
+ * Télécharge le fichier PDF officiel d'un document enregistré via GET /documents/{id}/pdf (SCRUM-90).
+ *
+ * @param {number | string} documentId
+ * @param {string} token
+ * @param {string} [filename]
+ * @returns {Promise<void>}
+ */
+export async function downloadMedicalDocumentPdf(
+  documentId,
+  token,
+  filename = `sweeteyes-document-${documentId}.pdf`
+) {
+  let response;
+  try {
+    response = await fetch(ENDPOINTS.DOCUMENT_PDF(documentId), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw createServiceError(
+      'Impossible de joindre le serveur backend pour télécharger le PDF.',
+      0
+    );
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw createServiceError(
+        'Votre session a expiré. Veuillez vous reconnecter.',
+        401
+      );
+    }
+    if (response.status === 403) {
+      throw createServiceError(
+        "Vous n'avez pas l'autorisation de télécharger ce document PDF.",
+        403
+      );
+    }
+    if (response.status === 404) {
+      throw createServiceError(
+        'Document médical introuvable ou inaccessible.',
+        404
+      );
+    }
+    if (response.status === 409) {
+      throw createServiceError(
+        'Ce document a été annulé et ne peut plus être téléchargé.',
+        409
+      );
+    }
+    const detail = await extractDetail(response);
+    throw createServiceError(
+      detail ||
+        `Impossible de télécharger le PDF officiel (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10000);
 }

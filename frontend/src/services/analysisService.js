@@ -298,3 +298,50 @@ export async function validateAnalysisGrade(
 
   return response.json();
 }
+
+/**
+ * Récupère les détails complets d'un examen, y compris ses documents/ordonnances associés.
+ * Endpoint : GET /analyses/{analysis_id}
+ *
+ * @param {number} analysisId
+ * @param {string} token
+ * @returns {Promise<{
+ *   id: number,
+ *   patient_id: number,
+ *   scores: number[] | null,
+ *   prescriptions: Array<{ id: number, reference: string, status: string, created_at: string }>
+ * }>}
+ */
+export async function getAnalysisDetail(analysisId, token) {
+  let response;
+  try {
+    response = await fetch(ENDPOINTS.ANALYSIS_BY_ID(analysisId), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw createValidationError(
+      "Impossible de joindre le serveur backend pour charger les détails de l'examen.",
+      0
+    );
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw createValidationError(
+        'Votre session a expiré. Veuillez vous reconnecter.',
+        401
+      );
+    }
+    const detail = await extractErrorDetail(response);
+    throw createValidationError(
+      detail ||
+        `Impossible de charger les détails de l'examen (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  return response.json();
+}
