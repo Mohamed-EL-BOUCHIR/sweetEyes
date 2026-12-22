@@ -671,6 +671,51 @@
   color: var(--color-brand-on);
 }
 
+.pdfCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.savedDocsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pdfDownloadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-severity-none-border);
+  background-color: var(--color-severity-none-bg);
+  color: var(--color-severity-none-text);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pdfDownloadBtn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.pdfDownloadBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pdfErrorText {
+  font-size: 0.8rem;
+  color: var(--color-error-text);
+}
+
 .detailsGrid {
   margin: 0;
   display: grid;

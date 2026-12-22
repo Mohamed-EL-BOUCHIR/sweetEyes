@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  Download,
   Edit3,
   Eye,
   FileText,
@@ -24,7 +25,11 @@ import {
   normalizeCin,
   validateCinFormat,
 } from '../services/patientService';
-import { createMedicalDocument } from '../services/prescriptionService';
+import {
+  createMedicalDocument,
+  downloadMedicalDocumentPdf,
+  previewMedicalDocumentPdf,
+} from '../services/prescriptionService';
 import styles from './ReportPrescriptionPage.module.css';
 
 const SEEDED_PATIENTS_BY_DOCTOR = [
@@ -110,6 +115,8 @@ export default function ReportPrescriptionPage() {
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isConfirmedCheckbox, setIsConfirmedCheckbox] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPreviewingPdf, setIsPreviewingPdf] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [savedDocument, setSavedDocument] = useState(null);
 
@@ -257,6 +264,42 @@ export default function ReportPrescriptionPage() {
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   };
 
+  const buildDocumentPayload = () => ({
+    analysis_id: selectedAnalysis.id,
+    document_type: items.length > 0 ? 'prescription' : 'report',
+    diagnosis_note: diagnosisNote.trim() || null,
+    recommendations: recommendations.trim() || null,
+    follow_up_date: followUpDate || null,
+    items: items.map((item) => ({
+      item_name: item.item_name.trim(),
+      dosage: item.dosage.trim() || null,
+      frequency: item.frequency.trim() || null,
+      duration: item.duration.trim() || null,
+      instructions: item.instructions.trim() || null,
+    })),
+  });
+
+  const handlePreviewServerPdf = async () => {
+    setIsPreviewingPdf(true);
+    setSubmitError('');
+    try {
+      await previewMedicalDocumentPdf(buildDocumentPayload(), token);
+    } catch (err) {
+      if (err?.status === 401) {
+        handleSessionExpired();
+        navigate('/login', { replace: true });
+        return;
+      }
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Impossible de générer l'aperçu PDF brouillon."
+      );
+    } finally {
+      setIsPreviewingPdf(false);
+    }
+  };
+
   const handleConfirmAndGenerate = async () => {
     if (!isConfirmedCheckbox) {
       setSubmitError(
@@ -268,23 +311,11 @@ export default function ReportPrescriptionPage() {
     setIsSubmitting(true);
     setSubmitError('');
 
-    const payload = {
-      analysis_id: selectedAnalysis.id,
-      document_type: items.length > 0 ? 'prescription' : 'report',
-      diagnosis_note: diagnosisNote.trim() || null,
-      recommendations: recommendations.trim() || null,
-      follow_up_date: followUpDate || null,
-      items: items.map((item) => ({
-        item_name: item.item_name.trim(),
-        dosage: item.dosage.trim() || null,
-        frequency: item.frequency.trim() || null,
-        duration: item.duration.trim() || null,
-        instructions: item.instructions.trim() || null,
-      })),
-    };
-
     try {
-      const created = await createMedicalDocument(payload, token);
+      const created = await createMedicalDocument(
+        buildDocumentPayload(),
+        token
+      );
       setSavedDocument(created);
     } catch (err) {
       if (err?.status === 401) {
@@ -299,6 +330,34 @@ export default function ReportPrescriptionPage() {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDownloadOfficialPdf = async () => {
+    if (!savedDocument?.id) {
+      return;
+    }
+    setIsDownloadingPdf(true);
+    setSubmitError('');
+    const ref = savedDocument.snapshot?.reference;
+    const filename = ref
+      ? `sweeteyes-${ref}.pdf`
+      : `sweeteyes-document-${savedDocument.id}.pdf`;
+    try {
+      await downloadMedicalDocumentPdf(savedDocument.id, token, filename);
+    } catch (err) {
+      if (err?.status === 401) {
+        handleSessionExpired();
+        navigate('/login', { replace: true });
+        return;
+      }
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de télécharger le PDF officiel.'
+      );
+    } finally {
+      setIsDownloadingPdf(false);
     }
   };
 
@@ -972,29 +1031,59 @@ export default function ReportPrescriptionPage() {
             )}
 
             <div className={styles.confirmActions}>
-              {!savedDocument && (
+              {!savedDocument ? (
+                <>
+                  <button
+                    type="button"
+                    className={styles.primaryBtn}
+                    onClick={handleConfirmAndGenerate}
+                    disabled={isSubmitting || isPreviewingPdf}
+                  >
+                    <FileText size={16} aria-hidden="true" />
+                    <span>
+                      {isSubmitting
+                        ? 'Enregistrement en cours...'
+                        : 'Confirmer et enregistrer le document'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={handlePreviewServerPdf}
+                    disabled={isSubmitting || isPreviewingPdf}
+                  >
+                    <Eye size={16} aria-hidden="true" />
+                    <span>
+                      {isPreviewingPdf
+                        ? 'Génération du brouillon...'
+                        : 'Aperçu PDF brouillon'}
+                    </span>
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   className={styles.primaryBtn}
-                  onClick={handleConfirmAndGenerate}
-                  disabled={isSubmitting}
+                  onClick={handleDownloadOfficialPdf}
+                  disabled={isDownloadingPdf}
                 >
-                  <FileText size={16} aria-hidden="true" />
+                  <Download size={16} aria-hidden="true" />
                   <span>
-                    {isSubmitting
-                      ? 'Enregistrement en cours...'
-                      : 'Confirmer et enregistrer le document'}
+                    {isDownloadingPdf
+                      ? 'Téléchargement du PDF...'
+                      : 'Télécharger le PDF officiel'}
                   </span>
                 </button>
               )}
 
               <button
                 type="button"
-                className={savedDocument ? styles.primaryBtn : styles.secondaryBtn}
+                className={styles.secondaryBtn}
                 onClick={() => window.print()}
               >
                 <Printer size={16} aria-hidden="true" />
-                <span>Imprimer / Enregistrer en PDF</span>
+                <span>Imprimer la page</span>
               </button>
             </div>
           </div>

@@ -8,6 +8,7 @@ import {
   ChevronUp,
   ClipboardList,
   Clock,
+  Download,
   FileText,
   Filter,
   FolderSearch,
@@ -20,12 +21,14 @@ import {
 import MedicalValidationPanel from '../components/MedicalValidationPanel';
 import { DR_GRADES, getGradeInfo } from '../constants/drGrades';
 import { useAuth } from '../hooks/useAuth';
+import { getAnalysisDetail } from '../services/analysisService';
 import {
   getPatientHistory,
   normalizeCin,
   registerPatient,
   validateCinFormat,
 } from '../services/patientService';
+import { downloadMedicalDocumentPdf } from '../services/prescriptionService';
 import styles from './PatientHistoryPage.module.css';
 
 const SEEDED_PATIENTS_BY_DOCTOR = [
@@ -102,6 +105,10 @@ export default function PatientHistoryPage() {
   const [stageFilter, setStageFilter] = useState('all');
   const [validationFilter, setValidationFilter] = useState('all');
   const [expandedId, setExpandedId] = useState(null);
+  const [detailsByAnalysisId, setDetailsByAnalysisId] = useState({});
+  const [loadingDetailId, setLoadingDetailId] = useState(null);
+  const [downloadingDocId, setDownloadingDocId] = useState(null);
+  const [pdfErrorByAnalysisId, setPdfErrorByAnalysisId] = useState({});
 
   useEffect(() => {
     document.title = 'Historique patients | Sweet Eyes';
@@ -132,6 +139,8 @@ export default function PatientHistoryPage() {
       setSearchError('');
       setIsSearching(true);
       setExpandedId(null);
+      setDetailsByAnalysisId({});
+      setPdfErrorByAnalysisId({});
 
       try {
         const data = await getPatientHistory(normalized, token);
@@ -262,8 +271,55 @@ export default function PatientHistoryPage() {
     });
   }, [historyData, stageFilter, validationFilter]);
 
-  const toggleDetails = (id) => {
-    setExpandedId((prev) => (prev === id ? null : id));
+  const toggleDetails = async (id) => {
+    if (expandedId === id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(id);
+
+    if (detailsByAnalysisId[id] || !token) {
+      return;
+    }
+
+    setLoadingDetailId(id);
+    try {
+      const detail = await getAnalysisDetail(id, token);
+      setDetailsByAnalysisId((prev) => ({ ...prev, [id]: detail }));
+    } catch (err) {
+      if (err?.status === 401) {
+        handleSessionExpired();
+        navigate('/login', { replace: true });
+      }
+    } finally {
+      setLoadingDetailId((prev) => (prev === id ? null : prev));
+    }
+  };
+
+  const handleDownloadDocumentPdf = async (analysisId, doc) => {
+    setDownloadingDocId(doc.id);
+    setPdfErrorByAnalysisId((prev) => ({ ...prev, [analysisId]: '' }));
+    const filename = doc.reference
+      ? `sweeteyes-${doc.reference}.pdf`
+      : `sweeteyes-document-${doc.id}.pdf`;
+    try {
+      await downloadMedicalDocumentPdf(doc.id, token, filename);
+    } catch (err) {
+      if (err?.status === 401) {
+        handleSessionExpired();
+        navigate('/login', { replace: true });
+        return;
+      }
+      setPdfErrorByAnalysisId((prev) => ({
+        ...prev,
+        [analysisId]:
+          err instanceof Error
+            ? err.message
+            : 'Impossible de télécharger ce PDF.',
+      }));
+    } finally {
+      setDownloadingDocId((prev) => (prev === doc.id ? null : prev));
+    }
   };
 
   return (
@@ -750,7 +806,62 @@ export default function PatientHistoryPage() {
                           </div>
                           <div>
                             <dt>Rapport / Ordonnance PDF</dt>
-                            <dd>
+                            <dd className={styles.pdfCell}>
+                              {loadingDetailId === analysis.id && (
+                                <span className={styles.pdfHint}>
+                                  Chargement des documents associés...
+                                </span>
+                              )}
+
+                              {detailsByAnalysisId[analysis.id]?.prescriptions
+                                ?.length > 0 && (
+                                <ul className={styles.savedDocsList}>
+                                  {detailsByAnalysisId[
+                                    analysis.id
+                                  ].prescriptions.map((doc) => {
+                                    const isCancelled =
+                                      doc.status === 'cancelled';
+                                    return (
+                                      <li key={doc.id}>
+                                        <button
+                                          type="button"
+                                          className={styles.pdfDownloadBtn}
+                                          onClick={() =>
+                                            handleDownloadDocumentPdf(
+                                              analysis.id,
+                                              doc
+                                            )
+                                          }
+                                          disabled={
+                                            isCancelled ||
+                                            downloadingDocId === doc.id
+                                          }
+                                        >
+                                          <Download
+                                            size={14}
+                                            aria-hidden="true"
+                                          />
+                                          <span>
+                                            {downloadingDocId === doc.id
+                                              ? 'Téléchargement...'
+                                              : `Télécharger PDF (${doc.reference})`}
+                                          </span>
+                                        </button>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              )}
+
+                              {pdfErrorByAnalysisId[analysis.id] && (
+                                <span
+                                  className={styles.pdfErrorText}
+                                  role="alert"
+                                >
+                                  {pdfErrorByAnalysisId[analysis.id]}
+                                </span>
+                              )}
+
                               {analysis.validated_grade !== null ? (
                                 <Link
                                   to={`/reports?cin=${encodeURIComponent(
