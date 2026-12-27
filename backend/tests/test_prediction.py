@@ -106,7 +106,8 @@ def test_prediction_endpoint(
 
     assert response.json() == {
         "grade": 2,
-        "confidence": 0.95
+        "confidence": 0.95,
+        "scores": None
     }
 
 

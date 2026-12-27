@@ -31,7 +31,8 @@ from app.schemas.analysis import (
     AnalysisResponse,
     AnalysisListResponse,
     AnalysisDetailResponse,
-    AnalysisValidationRequest
+    AnalysisValidationRequest,
+    AnalysisCreateResponse
 )
 
 from app.services.image_service import validate_image
@@ -218,7 +219,7 @@ async def predict(
 
 @app.post(
     "/analyses",
-    response_model=AnalysisResponse,
+    response_model=AnalysisCreateResponse,
     status_code=201,
     tags=["Analyses"]
 )
@@ -227,7 +228,7 @@ async def create_analysis(
     image: UploadFile = File(...),
     service: PredictionService = Depends(get_prediction_service),
     current_doctor: DoctorProfile = Depends(get_current_doctor)
-) -> AnalysisResponse:
+) -> AnalysisCreateResponse:
 
     await run_in_threadpool(
         verify_patient_access,

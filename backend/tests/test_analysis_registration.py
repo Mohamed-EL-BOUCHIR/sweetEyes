@@ -1,6 +1,8 @@
 from io import BytesIO
 from unittest.mock import Mock
 
+import json 
+
 import pytest
 
 from PIL import Image
@@ -301,3 +303,74 @@ def test_standalone_prediction_does_not_save_analysis(
 
     assert response.status_code == 200
     assert count_analyses(patient["id"]) == 0
+
+def test_prediction_and_saved_analysis_keep_scores(
+    patient,
+    auth_headers,
+    mock_retinal_filter,
+    mock_prediction_service
+):
+    scores = [0.01, 0.01, 0.95, 0.02, 0.01]
+
+    mock_prediction_service.predict.return_value = (
+        PredictionResponse(
+            grade=2,
+            confidence=0.95,
+            scores=scores
+        )
+    )
+
+    # Verify standalone prediction.
+
+    prediction = client.post(
+        "/predict",
+        files={
+            "image": (
+                "test.jpg",
+                create_test_image(),
+                "image/jpeg"
+            )
+        },
+        headers=auth_headers
+    )
+
+    assert prediction.status_code == 200
+    assert prediction.json()["scores"] == scores
+
+    # Verify examination creation.
+
+    response = submit_analysis(
+        patient["id"],
+        auth_headers
+    )
+
+    assert response.status_code == 201
+
+    data = response.json()
+
+    assert data["scores"] == scores
+
+    # Verify database persistence.
+
+    with db_session() as conn:
+
+        row = conn.execute(
+            """
+            SELECT scores_json
+            FROM analyses
+            WHERE id = ?
+            """,
+            (data["id"],)
+        ).fetchone()
+
+        assert json.loads(row["scores_json"]) == scores
+
+    # Verify examination details.
+
+    details = client.get(
+        f"/analyses/{data['id']}",
+        headers=auth_headers
+    )
+
+    assert details.status_code == 200
+    assert details.json()["scores"] == scores

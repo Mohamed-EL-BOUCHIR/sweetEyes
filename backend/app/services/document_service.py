@@ -19,6 +19,7 @@ from app.schemas.document import (
 from fastapi import HTTPException
 
 from app.schemas.auth import DoctorProfile
+from app.core.classification_scores import parse_stored_scores
 
 def _get_validated_analysis(
     conn: sqlite3.Connection,
@@ -100,35 +101,15 @@ def _parse_scores(
     raw_scores: str | None
 ) -> list[float] | None:
 
-    if raw_scores is None:
-        return None
-
     try:
-
-        scores = json.loads(raw_scores)
-
-        if (
-            not isinstance(scores, list)
-            or len(scores) != 5
-            or any(
-                type(score) not in (int, float)
-                or not 0 <= score <= 1
-                for score in scores
-            )
-        ):
-
-            raise ValueError(
-                "Invalid classification scores"
-            )
-
-        return scores
+        return parse_stored_scores(raw_scores)
 
     except (ValueError, TypeError):
 
         raise HTTPException(
             status_code=500,
             detail="Stored analysis scores are invalid"
-        )
+        ) from None
 
 def _build_document_snapshot(
     analysis: sqlite3.Row,
