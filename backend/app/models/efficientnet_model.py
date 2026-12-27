@@ -14,10 +14,12 @@ class EfficientNetModel(BaseModel):
 
         result = predict(self.model, image)
 
+        scores = result["scores"]
         grade = result["predicted_grade"]
-        confidence = result["scores"][grade]
+        confidence = scores[grade]
 
         return PredictionResponse(
             grade=grade,
-            confidence=confidence
+            confidence=confidence,
+            scores=scores
         )

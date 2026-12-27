@@ -8,13 +8,15 @@ from app.schemas.analysis import (
     AnalysisListResponse,
     AnalysisDetailResponse,
     PrescriptionSummary,
-    AnalysisValidationRequest
+    AnalysisValidationRequest,
+    AnalysisCreateResponse
 )
 from app.schemas.prediction import PredictionResponse
 from app.schemas.patient import PatientResponse
 
 from datetime import date
 from typing import Literal
+from app.core.classification_scores import parse_stored_scores
 
 import json
 
@@ -94,9 +96,15 @@ def save_analysis(
     patient_id: int,
     prediction: PredictionResponse,
     current_doctor: DoctorProfile
-) -> AnalysisResponse:
+) -> AnalysisCreateResponse:
 
     now = utc_now_iso()
+
+    scores_json = (
+        json.dumps(prediction.scores, allow_nan=False)
+        if prediction.scores is not None
+        else None
+    )
 
     with db_session() as conn:
 
@@ -116,10 +124,11 @@ def save_analysis(
                 analyzed_at,
                 predicted_grade,
                 confidence,
+                scores_json,
                 model_version,
                 created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 patient_id,
@@ -127,6 +136,7 @@ def save_analysis(
                 now,
                 prediction.grade,
                 prediction.confidence,
+                scores_json,
                 MODEL_VERSION,
                 now
             )
@@ -150,8 +160,10 @@ def save_analysis(
             (cursor.lastrowid,)
         ).fetchone()
 
-        return AnalysisResponse(**dict(analysis))
-
+        return AnalysisCreateResponse(
+            **dict(analysis),
+            scores=prediction.scores
+        )
 
 def list_analyses(
     current_doctor: DoctorProfile,
@@ -379,30 +391,15 @@ def get_analysis_by_id(
 
         raw_scores = data.pop("scores_json")
 
-        scores = None
-        if raw_scores is not None:
+        try:
+            scores = parse_stored_scores(raw_scores)
 
-            try:
-                scores = json.loads(raw_scores)
+        except (ValueError, TypeError):
 
-                if (
-                    not isinstance(scores, list)
-                    or len(scores) != 5
-                    or any(
-                        type(score) not in (int, float)
-                        or not 0 <= score <= 1
-                        for score in scores
-                    )
-                ):
-                    raise ValueError("Invalid classification scores")
-
-            except (ValueError, TypeError):
-
-                raise HTTPException(
-                    status_code=500,
-                    detail="Stored analysis scores are invalid"
-                )
-
+            raise HTTPException(
+                status_code=500,
+                detail="Stored analysis scores are invalid"
+            ) from None
         prescription_query = """
             SELECT
                 id,

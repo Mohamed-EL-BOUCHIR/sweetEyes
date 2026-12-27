@@ -1,5 +1,6 @@
 import pytest
 import sqlite3
+import json
 
 from io import BytesIO
 from pypdf import PdfReader
@@ -1421,3 +1422,65 @@ def test_pdf_issued_snapshot_unchanged(
 
     assert "Modified Patient Name" not in second_text
     assert "Modified Doctor Name" not in second_text
+
+def test_legacy_scores_compatibility(
+    api_document_analysis,
+    doctor_auth_headers
+):
+    _, analysis = api_document_analysis
+
+    legacy_scores = {
+        "4": 0.01,
+        "2": 0.95,
+        "0": 0.01,
+        "3": 0.02,
+        "1": 0.01
+    }
+
+    expected = [0.01, 0.01, 0.95, 0.02, 0.01]
+
+    with db_session() as conn:
+
+        conn.execute(
+            """
+            UPDATE analyses
+            SET scores_json = ?
+            WHERE id = ?
+            """,
+            (
+                json.dumps(legacy_scores),
+                analysis.id
+            )
+        )
+
+    details = client.get(
+        f"/analyses/{analysis.id}",
+        headers=doctor_auth_headers
+    )
+
+    assert details.status_code == 200
+    assert details.json()["scores"] == expected
+
+    validation = client.patch(
+        f"/analyses/{analysis.id}/validation",
+        json={"validated_grade": 3},
+        headers=doctor_auth_headers
+    )
+
+    assert validation.status_code == 200
+
+    document = client.post(
+        "/documents",
+        json={
+            "analysis_id": analysis.id,
+            "document_type": "report"
+        },
+        headers=doctor_auth_headers
+    )
+
+    assert document.status_code == 201
+
+    assert (
+        document.json()["snapshot"]["analysis"]["scores"]
+        == expected
+    )

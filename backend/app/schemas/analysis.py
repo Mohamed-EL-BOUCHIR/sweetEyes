@@ -11,6 +11,13 @@ from typing import Literal
 class AnalysisResponse(AnalysisHistoryItem):
     patient_id: int
 
+class AnalysisCreateResponse(AnalysisResponse):
+    scores: list[float] | None = Field(
+        default=None,
+        min_length=5,
+        max_length=5
+    )    
+
 
 class AnalysisListItem(AnalysisResponse):
     patient: PatientResponse
