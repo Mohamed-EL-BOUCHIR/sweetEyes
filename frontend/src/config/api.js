@@ -29,6 +29,7 @@ export const ENDPOINTS = {
     `${API_BASE_URL}/documents/${encodeURIComponent(documentId)}`,
   DOCUMENT_PDF: (documentId) =>
     `${API_BASE_URL}/documents/${encodeURIComponent(documentId)}/pdf`,
+  DASHBOARD_STATS: `${API_BASE_URL}/dashboard/stats`,
 };
 
 export const MODEL_INFO = {

@@ -115,6 +115,20 @@ export default function Layout({ children }) {
                   Modèle &amp; Limites
                 </NavLink>
               </li>
+              {doctor?.role === 'doctor' && (
+                <li>
+                <NavLink
+                  to="/dashboard"
+                  className={({ isActive }) =>
+                    `${styles.navLink} ${
+                      isActive ? styles.navLinkActive : ''
+                    }`
+                  }
+                >
+                  Tableau de bord
+                </NavLink>
+                </li>
+              )}
               {!isInitializing && isAuthenticated && (
                 <>
                   <li>

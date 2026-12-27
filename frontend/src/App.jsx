@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import ModelInfoPage from './pages/ModelInfoPage';
 import PatientHistoryPage from './pages/PatientHistoryPage';
 import ReportPrescriptionPage from './pages/ReportPrescriptionPage';
+import DashboardPage from './pages/DashboardPage';
 
 export default function App() {
   return (
@@ -43,6 +44,14 @@ export default function App() {
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
           </Routes>
         </Layout>
       </AuthProvider>
