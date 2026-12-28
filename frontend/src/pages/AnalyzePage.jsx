@@ -16,6 +16,7 @@ import ImageEditor from '../components/ImageEditor';
 import MedicalValidationPanel from '../components/MedicalValidationPanel';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import { createPatientAnalysis } from '../services/analysisService';
 import {
   getPatientByCin,
@@ -48,34 +49,9 @@ const SEEDED_PATIENTS_BY_DOCTOR = [
   },
 ];
 
-function validateClientFile(file) {
-  if (!file) {
-    return 'Aucun fichier sélectionné.';
-  }
-
-  if (file.size === 0) {
-    return "Le fichier sélectionné est vide. Veuillez importer une photographie du fond d'œil valide.";
-  }
-
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-    return `Le fichier sélectionné (${sizeMb} Mo) dépasse la limite maximale autorisée de 10 Mo.`;
-  }
-
-  const mime = (file.type || '').toLowerCase();
-  const hasAllowedMime = mime ? ALLOWED_MIME_TYPES.has(mime) : false;
-  const hasAllowedExt = ALLOWED_EXTENSIONS.test(file.name || '');
-
-  if (!hasAllowedMime && !(mime === '' && hasAllowedExt)) {
-    const detected = mime || file.name?.split('.').pop() || 'inconnu';
-    return `Format non pris en charge (${detected}). Veuillez sélectionner une image au format JPEG ou PNG.`;
-  }
-
-  return '';
-}
-
 export default function AnalyzePage() {
   const { token, doctor, handleSessionExpired } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const analysisRequestIdRef = useRef(0);
@@ -83,13 +59,11 @@ export default function AnalyzePage() {
 
   const initialCinParam = searchParams.get('cin') || '';
 
-  // Patient context (links analysis to DB via POST /analyses)
   const [cinInput, setCinInput] = useState(normalizeCin(initialCinParam));
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [isLoadingPatient, setIsLoadingPatient] = useState(false);
   const [patientError, setPatientError] = useState('');
 
-  // Image editor state
   const [imageSrc, setImageSrc] = useState(null);
   const [fileName, setFileName] = useState('');
   const [fileError, setFileError] = useState('');
@@ -100,15 +74,14 @@ export default function AnalyzePage() {
   const [paddingColor, setPaddingColor] = useState('black');
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
 
-  // Prediction & persisted analysis state
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState(null);
   const [result, setResult] = useState(null);
   const [savedAnalysis, setSavedAnalysis] = useState(null);
 
   useEffect(() => {
-    document.title = 'Analyser une image | Sweet Eyes';
-  }, []);
+    document.title = t('analyze.pageTitle');
+  }, [t]);
 
   useEffect(() => {
     return () => {
@@ -117,6 +90,28 @@ export default function AnalyzePage() {
       }
     };
   }, [imageSrc]);
+
+  const validateClientFile = (file) => {
+    if (!file) {
+      return t('analyze.noFile');
+    }
+    if (file.size === 0) {
+      return t('analyze.fileEmpty');
+    }
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      return t('analyze.fileTooLarge', { size: sizeMb });
+    }
+    const mime = (file.type || '').toLowerCase();
+    const hasAllowedMime = mime ? ALLOWED_MIME_TYPES.has(mime) : false;
+    const hasAllowedExt = ALLOWED_EXTENSIONS.test(file.name || '');
+
+    if (!hasAllowedMime && !(mime === '' && hasAllowedExt)) {
+      const detected = mime || file.name?.split('.').pop() || '?';
+      return t('analyze.fileUnsupported', { format: detected });
+    }
+    return '';
+  };
 
   const demoShortcuts = useMemo(() => {
     if (!doctor) {
@@ -158,15 +153,13 @@ export default function AnalyzePage() {
         }
         setSelectedPatient(null);
         setPatientError(
-          err instanceof Error
-            ? err.message
-            : 'Impossible de charger ce dossier patient.'
+          err instanceof Error ? err.message : t('analyze.loadPatientError')
         );
       } finally {
         setIsLoadingPatient(false);
       }
     },
-    [token, handleSessionExpired, navigate, setSearchParams]
+    [token, handleSessionExpired, navigate, setSearchParams, t]
   );
 
   useEffect(() => {
@@ -256,9 +249,8 @@ export default function AnalyzePage() {
       setSavedAnalysis(null);
       setAnalysisError({
         kind: 'invalid_file',
-        title: 'Image non prête',
-        message:
-          "Veuillez importer une image et attendre la fin de son chargement avant de lancer l'analyse.",
+        title: t('analyze.imageNotReadyTitle'),
+        message: t('analyze.imageNotReadyMsg'),
         canRetry: false,
       });
       return;
@@ -320,11 +312,9 @@ export default function AnalyzePage() {
       }
       setAnalysisError({
         kind: err?.kind || 'generic',
-        title: err?.title || 'Analyse indisponible',
+        title: err?.title || t('analyze.genericErrorTitle'),
         message:
-          err instanceof Error
-            ? err.message
-            : "Une erreur inattendue est survenue lors de l'analyse.",
+          err instanceof Error ? err.message : t('analyze.genericErrorMsg'),
         canRetry: err?.canRetry !== false,
       });
     } finally {
@@ -341,14 +331,10 @@ export default function AnalyzePage() {
   return (
     <div className={styles.page}>
       <header className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Analyse du fond d&apos;œil</h1>
-        <p className={styles.pageSubtitle}>
-          Associez un dossier patient pour enregistrer l&apos;examen et valider
-          le stade médicalement, puis importez et recadrez la photographie
-          rétinienne.
-        </p>
+        <h1 className={styles.pageTitle}>{t('analyze.title')}</h1>
+        <p className={styles.pageSubtitle}>{t('analyze.subtitle')}</p>
         <p className={styles.endpointNote}>
-          Endpoint actif :{' '}
+          {t('analyze.activeEndpoint')}{' '}
           <code className={styles.code}>{activeEndpoint}</code>
         </p>
       </header>
@@ -360,7 +346,7 @@ export default function AnalyzePage() {
         <div className={styles.patientCardHeader}>
           <h2 id="patient-context-heading" className={styles.patientCardTitle}>
             <FolderSearch size={18} aria-hidden="true" />
-            <span>Dossier patient associé</span>
+            <span>{t('analyze.patientCardTitle')}</span>
           </h2>
           <Link
             to={
@@ -373,8 +359,8 @@ export default function AnalyzePage() {
             <History size={15} aria-hidden="true" />
             <span>
               {selectedPatient
-                ? 'Voir son historique'
-                : 'Créer ou chercher un patient'}
+                ? t('analyze.viewHistory')
+                : t('analyze.createOrSearch')}
             </span>
           </Link>
         </div>
@@ -384,22 +370,21 @@ export default function AnalyzePage() {
             <div className={styles.selectedPatientInfo}>
               <span className={styles.patientBadge}>
                 <UserCheck size={15} aria-hidden="true" />
-                <span>Enregistrement actif</span>
+                <span>{t('analyze.recordingActive')}</span>
               </span>
               <div className={styles.patientIdentityText}>
                 <strong>{selectedPatient.full_name}</strong>
                 <span className={styles.patientMetaSeparator}>·</span>
                 <span>
-                  CIN :{' '}
-                  <code className={styles.code}>{selectedPatient.cin}</code>
+                  CIN : <code className={styles.code}>{selectedPatient.cin}</code>
                 </span>
                 <span className={styles.patientMetaSeparator}>·</span>
-                <span>Dossier #{selectedPatient.id}</span>
+                <span>
+                  {t('analyze.dossierNumber', { id: selectedPatient.id })}
+                </span>
               </div>
               <p className={styles.selectedPatientHint}>
-                L&apos;analyse sera automatiquement enregistrée dans
-                l&apos;historique de ce patient afin de permettre la validation
-                médicale (US20) et la génération du rapport.
+                {t('analyze.recordingHint')}
               </p>
             </div>
             <button
@@ -409,7 +394,7 @@ export default function AnalyzePage() {
               disabled={isAnalyzing}
             >
               <X size={15} aria-hidden="true" />
-              <span>Changer de patient</span>
+              <span>{t('analyze.changePatient')}</span>
             </button>
           </div>
         ) : (
@@ -421,7 +406,7 @@ export default function AnalyzePage() {
             >
               <div className={styles.searchInputWrap}>
                 <label htmlFor="analyze-cin-input" className="visually-hidden">
-                  CIN du patient à associer
+                  {t('analyze.cinInputAria')}
                 </label>
                 <Search
                   size={16}
@@ -433,7 +418,7 @@ export default function AnalyzePage() {
                   type="text"
                   value={cinInput}
                   onChange={(e) => setCinInput(e.target.value.toUpperCase())}
-                  placeholder="Saisir le CIN du patient (ex. R123456780)"
+                  placeholder={t('analyze.cinPlaceholder')}
                   maxLength={32}
                   disabled={isLoadingPatient || isAnalyzing}
                   className={styles.searchInput}
@@ -444,14 +429,16 @@ export default function AnalyzePage() {
                 className={styles.attachBtn}
                 disabled={isLoadingPatient || isAnalyzing}
               >
-                {isLoadingPatient ? 'Chargement...' : 'Associer le patient'}
+                {isLoadingPatient
+                  ? t('common.loading')
+                  : t('analyze.attachPatient')}
               </button>
             </form>
 
             {demoShortcuts.length > 0 && (
               <div className={styles.shortcutsRow}>
                 <span className={styles.shortcutsLabel}>
-                  Dossiers accessibles :
+                  {t('analyze.accessibleFiles')}
                 </span>
                 <div className={styles.shortcutChips}>
                   {demoShortcuts.map((item) => (
@@ -475,9 +462,10 @@ export default function AnalyzePage() {
             <p className={styles.standaloneNotice}>
               <Info size={15} aria-hidden="true" />
               <span>
-                Sans patient sélectionné, l&apos;analyse s&apos;exécute en{' '}
-                <strong>mode aperçu</strong> (<code className={styles.code}>/predict</code>)
-                sans être enregistrée dans l&apos;historique.
+                {t('analyze.standaloneBefore')}{' '}
+                <strong>{t('analyze.standaloneMode')}</strong> (
+                <code className={styles.code}>/predict</code>){' '}
+                {t('analyze.standaloneAfter')}
               </span>
             </p>
           </>
@@ -526,9 +514,11 @@ export default function AnalyzePage() {
             <div className={styles.savedBannerText}>
               <CheckCircle2 size={18} aria-hidden="true" />
               <span>
-                <strong>Examen #{savedAnalysis.id}</strong> enregistré dans le
-                dossier de <strong>{selectedPatient.full_name}</strong> (CIN{' '}
-                <code className={styles.code}>{selectedPatient.cin}</code>).
+                {t('analyze.savedBanner', {
+                  id: savedAnalysis.id,
+                  name: selectedPatient.full_name,
+                  cin: selectedPatient.cin,
+                })}
               </span>
             </div>
             <Link
@@ -536,7 +526,7 @@ export default function AnalyzePage() {
               className={styles.savedHistoryBtn}
             >
               <History size={15} aria-hidden="true" />
-              <span>Consulter l&apos;historique</span>
+              <span>{t('analyze.viewPatientHistory')}</span>
             </Link>
           </div>
 

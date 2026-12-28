@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   Upload,
 } from 'lucide-react';
-import { getGradeInfo } from '../constants/drGrades';
+import { useLanguage } from '../hooks/useLanguage';
 import styles from './AnalysisResult.module.css';
 
 const SEVERITY_CLASS = {
@@ -66,22 +66,22 @@ function formatScorePercent(value) {
   return Math.min(100, Math.max(0, percent));
 }
 
-function normalizeError(error) {
+function normalizeError(error, defaultTitle, defaultMessage) {
   if (!error) {
     return null;
   }
   if (typeof error === 'string') {
     return {
       kind: 'generic',
-      title: 'Analyse indisponible',
+      title: defaultTitle,
       message: error,
       canRetry: true,
     };
   }
   return {
     kind: error.kind || 'generic',
-    title: error.title || 'Analyse indisponible',
-    message: error.message || "Une erreur est survenue lors de l'analyse.",
+    title: error.title || defaultTitle,
+    message: error.message || defaultMessage,
     canRetry: error.canRetry !== false,
   };
 }
@@ -94,19 +94,24 @@ export default function AnalysisResult({
   onRetry,
   onReplaceImage,
 }) {
-  const gradeInfo = result ? getGradeInfo(result.grade) : null;
+  const { t, getLocalizedGrade } = useLanguage();
+  const gradeInfo = result ? getLocalizedGrade(result.grade) : null;
   const confidencePct = result ? formatScorePercent(result.confidence) : 0;
   const hasDetailedScores = Boolean(
     result?.scores && Array.isArray(result.scores) && result.scores.length === 5
   );
-  const parsedError = normalizeError(error);
+  const parsedError = normalizeError(
+    error,
+    t('analyze.genericErrorTitle'),
+    t('analyze.genericErrorMsg')
+  );
   const isWarningKind = parsedError?.kind === 'uncertain_retinal';
 
   return (
     <section className={styles.card} aria-labelledby="results-heading">
       <div className={styles.sectionHeader}>
         <h2 id="results-heading" className={styles.sectionTitle}>
-          2. Résultat de l&apos;évaluation
+          {t('result.heading')}
         </h2>
         {!isLoading &&
           !parsedError &&
@@ -124,11 +129,10 @@ export default function AnalysisResult({
           <span className={styles.spinner} aria-hidden="true" />
           <div className={styles.loadingTextGroup}>
             <span className={styles.loadingTitle}>
-              Analyse de l&apos;image rétinienne en cours...
+              {t('result.loadingTitle')}
             </span>
             <span className={styles.loadingSubtitle}>
-              Validation technique, filtrage rétinien et inférence
-              EfficientNetB0 (fine-tuned).
+              {t('result.loadingSubtitle')}
             </span>
           </div>
         </div>
@@ -155,7 +159,7 @@ export default function AnalysisResult({
                     onClick={onReplaceImage}
                   >
                     <Upload size={15} aria-hidden="true" />
-                    <span>Changer d&apos;image</span>
+                    <span>{t('result.changeImage')}</span>
                   </button>
                 )}
                 {onRetry && hasImage && parsedError.canRetry && (
@@ -165,7 +169,7 @@ export default function AnalysisResult({
                     onClick={onRetry}
                   >
                     <RotateCw size={15} aria-hidden="true" />
-                    <span>Réessayer l&apos;analyse</span>
+                    <span>{t('result.retryAnalysis')}</span>
                   </button>
                 )}
               </div>
@@ -182,7 +186,7 @@ export default function AnalysisResult({
             }`}
             role="region"
             aria-live="polite"
-            aria-label="Résultat de la prédiction"
+            aria-label={t('result.predictionRegionAria')}
           >
             <div className={styles.gradeHeader}>
               <span className={styles.gradeBadge}>
@@ -192,14 +196,14 @@ export default function AnalysisResult({
                 </span>
               </span>
               <span className={styles.confidencePill}>
-                Score prédit : {confidencePct.toFixed(1)} %
+                {t('result.predictedScore', { pct: confidencePct.toFixed(1) })}
               </span>
             </div>
 
             <div
               className={styles.progressTrack}
               role="progressbar"
-              aria-label="Score de la classe prédite"
+              aria-label={t('result.predictedBarAria')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(confidencePct)}
@@ -217,21 +221,21 @@ export default function AnalysisResult({
             <div
               className={styles.scoresPanel}
               role="region"
-              aria-label="Distribution détaillée des scores par stade"
+              aria-label={t('result.scoresRegionAria')}
             >
               <div className={styles.scoresHeader}>
                 <h3 className={styles.scoresTitle}>
                   <BarChart3 size={17} aria-hidden="true" />
-                  <span>Distribution des scores du modèle (5 stades)</span>
+                  <span>{t('result.scoresTitle')}</span>
                 </h3>
                 <span className={styles.scoresNote}>
-                  Sorties Softmax (non calibrées cliniquement)
+                  {t('result.scoresNote')}
                 </span>
               </div>
 
               <ul className={styles.scoresList}>
                 {result.scores.map((item) => {
-                  const info = getGradeInfo(item.grade);
+                  const info = getLocalizedGrade(item.grade);
                   const pct = formatScorePercent(item.score);
                   const isPredicted = item.grade === result.grade;
                   const severity = info?.severity || 'none';
@@ -252,11 +256,13 @@ export default function AnalysisResult({
                             aria-hidden="true"
                           />
                           <span>
-                            Stade {item.grade} —{' '}
-                            {info?.label || `Classe ${item.grade}`}
+                            {t('common.stage', { grade: item.grade })} —{' '}
+                            {info?.label || item.grade}
                           </span>
                           {isPredicted && (
-                            <span className={styles.predictedTag}>Prédit</span>
+                            <span className={styles.predictedTag}>
+                              {t('common.predictedTag')}
+                            </span>
                           )}
                         </span>
                         <span className={styles.scoreValue}>
@@ -267,9 +273,9 @@ export default function AnalysisResult({
                       <div
                         className={styles.scoreTrack}
                         role="progressbar"
-                        aria-label={`Score pour le stade ${item.grade} (${
-                          info?.label || ''
-                        })`}
+                        aria-label={`${t('common.stage', {
+                          grade: item.grade,
+                        })} (${info?.label || ''})`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round(pct)}
@@ -290,9 +296,8 @@ export default function AnalysisResult({
             <p className={styles.scoresPendingNote}>
               <Info size={15} aria-hidden="true" />
               <span>
-                Score principal affiché. La distribution complète des 5 classes
-                s&apos;affichera automatiquement dès que l&apos;API retournera
-                le champ <code className={styles.inlineCode}>scores</code>.
+                {t('result.scoresPendingBefore')}{' '}
+                <code className={styles.inlineCode}>scores</code>.
               </span>
             </p>
           )}
@@ -303,10 +308,11 @@ export default function AnalysisResult({
         <div className={styles.errorBox} role="alert">
           <AlertCircle size={20} className={styles.errorIcon} aria-hidden="true" />
           <div className={styles.errorContent}>
-            <p className={styles.errorTitle}>Stade inattendu</p>
+            <p className={styles.errorTitle}>
+              {t('result.unexpectedGradeTitle')}
+            </p>
             <p className={styles.errorMessage}>
-              Valeur reçue : &laquo; {String(result.grade)} &raquo; (attendu :
-              un entier entre 0 et 4).
+              {t('result.unexpectedGradeMsg', { grade: String(result.grade) })}
             </p>
           </div>
         </div>
@@ -314,9 +320,9 @@ export default function AnalysisResult({
 
       {!isLoading && !parsedError && !result && (
         <p className={styles.placeholder}>
-          Importez et préparez une image du fond d&apos;œil ci-dessus, puis
-          cliquez sur <strong>Analyser</strong> pour afficher le stade de
-          rétinopathie diabétique prédit (0 à 4) et les scores du modèle.
+          {t('result.placeholderBefore')}{' '}
+          <strong>{t('result.placeholderAction')}</strong>{' '}
+          {t('result.placeholderAfter')}
         </p>
       )}
     </section>
