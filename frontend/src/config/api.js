@@ -24,6 +24,12 @@ export const ENDPOINTS = {
   PATIENT_ANALYSES: (cin) =>
     `${API_BASE_URL}/patients/${encodeURIComponent(cin)}/analyses`,
   DOCUMENTS: `${API_BASE_URL}/documents`,
+  DOCUMENTS_LIST: (cin = '') =>
+    cin
+      ? `${API_BASE_URL}/documents?cin=${encodeURIComponent(cin)}`
+      : `${API_BASE_URL}/documents`,
+  DOCUMENT_DETAIL_VIEW: (documentId) =>
+    `${API_BASE_URL}/documents/detail/${encodeURIComponent(documentId)}`,
   DOCUMENT_PREVIEW: `${API_BASE_URL}/documents/preview`,
   DOCUMENT_BY_ID: (documentId) =>
     `${API_BASE_URL}/documents/${encodeURIComponent(documentId)}`,

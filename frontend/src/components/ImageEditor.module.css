@@ -1,9 +1,11 @@
 .wrapper {
-  padding-block-start: var(--space-6);
-  border-block-start: 1px solid var(--color-border);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-surface);
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .headerRow {
@@ -37,7 +39,14 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+  transition: border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.dropzone:hover {
+  border-color: var(--color-brand);
+  background-color: var(--color-bg-subtle);
 }
 
 .dropzoneActive {
@@ -56,9 +65,21 @@
   color: var(--color-brand-text);
 }
 
-.dropzoneText {
-  color: var(--color-text-secondary);
-  max-inline-size: 42ch;
+.dropzoneCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dropzoneTitle {
+  color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.dropzoneSub {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
 }
 
 .uploadButton {
@@ -66,29 +87,67 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-block-size: 3rem;
-  padding-block: var(--space-3);
-  padding-inline: var(--space-6);
+  min-block-size: 2.75rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
   border: none;
   border-radius: var(--radius-md);
   background-color: var(--color-brand);
-  color: var(--color-text-inverse);
+  color: var(--color-brand-on);
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--transition-fast);
 }
 
 .uploadButton:hover:not(:disabled) {
   background-color: var(--color-brand-hover);
 }
 
+.stageContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .stage {
   position: relative;
   inline-size: 100%;
-  block-size: clamp(18rem, 48vh, 28rem);
+  block-size: clamp(18rem, 48vh, 27rem);
   background-color: var(--color-bg-stage);
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid var(--color-bg-stage-elevated);
+  border: 1px solid var(--color-border-strong);
+}
+
+.stageHintBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.stageHintText {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stageHintText svg {
+  color: var(--color-brand);
+  flex-shrink: 0;
+}
+
+.stageBadge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-warm);
+  color: var(--color-text-secondary);
 }
 
 .stageOverlay {
@@ -100,8 +159,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  background-color: rgb(0 0 0 / 0.72);
-  color: var(--color-text-primary);
+  background-color: rgb(7 11 18 / 0.78);
+  color: #f8fafc;
   font-weight: 600;
   font-size: 0.9375rem;
 }
@@ -109,8 +168,8 @@
 .stageSpinner {
   inline-size: 2rem;
   block-size: 2rem;
-  border: 3px solid var(--color-border-strong);
-  border-block-start-color: var(--color-brand);
+  border: 3px solid rgb(255 255 255 / 0.22);
+  border-block-start-color: #60a5fa;
   border-radius: var(--radius-full);
   animation: editorSpin 0.8s linear infinite;
 }
@@ -118,8 +177,8 @@
 .buttonSpinner {
   inline-size: 1rem;
   block-size: 1rem;
-  border: 2px solid rgb(0 0 0 / 0.25);
-  border-block-start-color: var(--color-text-inverse);
+  border: 2px solid rgb(255 255 255 / 0.3);
+  border-block-start-color: var(--color-brand-on);
   border-radius: var(--radius-full);
   animation: editorSpin 0.7s linear infinite;
 }
@@ -199,7 +258,34 @@
   background-color: #ffffff;
 }
 
+.zoomControlRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zoomStepBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--touch-target-min);
+  min-block-size: var(--touch-target-min);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  flex-shrink: 0;
+  transition: border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.zoomStepBtn:hover:not(:disabled) {
+  border-color: var(--color-brand);
+  background-color: var(--color-brand-soft);
+}
+
 .rangeInput {
+  flex: 1;
   inline-size: 100%;
   min-block-size: var(--touch-target-min);
   accent-color: var(--color-brand);
@@ -227,7 +313,7 @@
   border: none;
   border-radius: var(--radius-md);
   background-color: var(--color-brand);
-  color: var(--color-text-inverse);
+  color: var(--color-brand-on);
   font-weight: 600;
   transition: background-color 0.15s ease;
 }
@@ -283,17 +369,17 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-error-border);
-  background-color: rgb(0 0 0 / 0.35);
+  background-color: var(--color-bg-surface);
   color: var(--color-error-text);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   align-self: center;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--transition-fast);
 }
 
 .validationRetryBtn:hover:not(:disabled) {
-  background-color: rgb(0 0 0 / 0.6);
+  background-color: var(--color-bg-subtle);
 }
 
 @media (max-width: 640px) {

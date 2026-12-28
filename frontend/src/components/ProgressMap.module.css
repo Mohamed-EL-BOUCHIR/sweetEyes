@@ -1,0 +1,109 @@
+.nav {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.stepButton,
+.stepStatic {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.stepButton {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.stepButton:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.dotCurrent {
+  background-color: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-brand-on);
+}
+
+.dotDone {
+  background-color: var(--color-severity-none-bg);
+  border-color: var(--color-severity-none-border);
+  color: var(--color-severity-none-text);
+}
+
+.label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.labelCurrent {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.labelDone {
+  color: var(--color-text-secondary);
+}
+
+.connector {
+  inline-size: 1.35rem;
+  block-size: 1px;
+  background-color: var(--color-border-strong);
+  flex-shrink: 0;
+}
+
+.connectorDone {
+  background-color: var(--color-severity-none-border);
+}
+
+@media (max-width: 520px) {
+  .connector {
+    inline-size: 0.75rem;
+  }
+}

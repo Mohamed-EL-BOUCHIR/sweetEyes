@@ -1,362 +1,392 @@
 .page {
+  max-inline-size: 52rem;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-5);
 }
 
-.pageHeader {
+.topBar {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-end: var(--space-2);
 }
 
 .pageTitle {
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  font-weight: 800;
   color: var(--color-text-primary);
 }
 
-.pageSubtitle {
-  color: var(--color-text-secondary);
-  max-inline-size: 65ch;
+/* Quiet context bar on Steps 2-4 */
+.contextStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.6rem var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-surface);
+  font-size: 0.875rem;
 }
 
-.endpointNote {
+.contextIdentity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+}
+
+.contextIcon {
+  color: var(--color-severity-none-dot);
+  flex-shrink: 0;
+}
+
+.cinBadge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.contextChangeBtn {
+  border: none;
+  background: transparent;
+  color: var(--color-brand-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.25rem 0.4rem;
+  border-radius: var(--radius-sm);
+}
+
+.contextChangeBtn:hover:not(:disabled) {
+  background-color: var(--color-brand-soft);
+}
+
+/* Step 1 Focused Card */
+.stepCardNarrow {
+  max-inline-size: 38rem;
+  inline-size: 100%;
+  margin-inline: auto;
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.stepCardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.stepHeading {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.stepHint {
+  margin: 0;
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
 
-.code {
-  font-family: var(--font-mono);
-  background-color: var(--color-bg-subtle);
-  padding: 0.125rem 0.375rem;
-  border-radius: var(--radius-sm);
-  overflow-wrap: anywhere;
-}
-
-/* Patient association card */
-.patientCard {
-  padding: var(--space-5);
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-warm);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.patientCardHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.patientCardTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.patientCardTitle svg {
-  color: var(--color-brand);
-}
-
-.historyLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-brand-text);
-  text-decoration: none;
-}
-
-.historyLink:hover {
-  text-decoration: underline;
-}
-
-.selectedPatientBanner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-severity-none-bg);
-  border: 1px solid var(--color-severity-none-border);
-  color: var(--color-severity-none-text);
-}
-
-.selectedPatientInfo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  flex: 1;
-  min-inline-size: 0;
-}
-
-.patientBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  inline-size: fit-content;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-full);
-  background-color: rgb(0 0 0 / 0.35);
-  border: 1px solid currentColor;
-}
-
-.patientIdentityText {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.9375rem;
-  color: var(--color-text-primary);
-}
-
-.patientMetaSeparator {
-  color: var(--color-text-muted);
-}
-
-.selectedPatientHint {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-}
-
-.detachBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  min-block-size: var(--touch-target-min);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.detachBtn:hover:not(:disabled) {
-  border-color: var(--color-brand);
-}
-
-.patientLookupForm {
+.cinForm {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.searchInputWrap {
+.searchWrap {
   position: relative;
   flex: 1 1 14rem;
 }
 
 .searchIcon {
   position: absolute;
-  inset-inline-start: 0.75rem;
+  inset-inline-start: 0.85rem;
   inset-block-start: 50%;
   transform: translateY(-50%);
   color: var(--color-text-muted);
   pointer-events: none;
 }
 
-.searchInput {
+.cinInput,
+.textInput {
   inline-size: 100%;
   min-block-size: var(--touch-target-min);
-  padding-inline: 2.35rem var(--space-3);
   padding-block: var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-subtle);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background-color: var(--color-control-bg);
   color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.cinInput {
+  padding-inline-start: 2.45rem;
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  letter-spacing: 0.02em;
 }
 
-.searchInput:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 1px;
-}
-
-.attachBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2) var(--space-4);
-  min-block-size: var(--touch-target-min);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-brand);
-  background-color: var(--color-brand);
-  color: var(--color-brand-on);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.attachBtn:hover:not(:disabled) {
-  opacity: 0.92;
-}
-
-.attachBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.shortcutsRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.shortcutsLabel {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
-.shortcutChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.chipBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.chipBtn:hover:not(:disabled) {
+.cinInput:focus,
+.textInput:focus {
+  outline: none;
+  background-color: var(--color-control-bg-focus);
   border-color: var(--color-brand);
-  color: var(--color-text-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-halo);
 }
 
-.chipCode {
-  font-family: var(--font-mono);
-  color: var(--color-brand-text);
-  font-weight: 600;
-}
-
-.standaloneNotice {
+.existingSection {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: var(--space-2);
-  margin: 0;
-  font-size: 0.8125rem;
+}
+
+.existingTitle {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--color-text-muted);
-  line-height: 1.45;
 }
 
-.standaloneNotice svg {
+.patientPickList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.patientPickRow {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.7rem var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-warm);
+  background-color: var(--color-bg-warm);
+  color: var(--color-text-primary);
+  text-align: start;
+  transition: border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.patientPickRow:hover {
+  border-color: var(--color-brand);
+  background-color: var(--color-brand-soft);
+}
+
+.patientPickInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.patientPickAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-brand-text);
   flex-shrink: 0;
-  margin-block-start: 0.1rem;
-  color: var(--color-brand);
 }
 
-.patientErrorBox {
+.skipRow {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+  display: flex;
+  justify-content: center;
+}
+
+.skipLinkBtn {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.skipLinkBtn:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
+/* New Patient Sub-step inside Step 1 */
+.newPatientForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.newPatientTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.newPatientBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.errorBox {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background-color: var(--color-error-bg);
   border: 1px solid var(--color-error-border);
   color: var(--color-error-text);
   font-size: 0.85rem;
 }
 
-.patientErrorBox svg {
+.errorBox svg {
   flex-shrink: 0;
   margin-block-start: 0.1rem;
 }
 
-/* Post-analysis saved confirmation + validation stack */
-.postAnalysisStack {
+/* Shared Wizard Navigation & Buttons */
+.stepStack {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.savedBanner {
+.wizardFooterEnd {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wizardNavBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background-color: var(--color-severity-none-bg);
-  border: 1px solid var(--color-severity-none-border);
-  color: var(--color-severity-none-text);
 }
 
-.savedBannerText {
+.wizardNavRight {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.9rem;
 }
 
-.savedBannerText svg {
-  flex-shrink: 0;
-}
-
-.savedHistoryBtn {
+.primaryBtn,
+.secondaryBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
   min-block-size: var(--touch-target-min);
-  border-radius: var(--radius-sm);
-  border: 1px solid currentColor;
-  background-color: rgb(0 0 0 / 0.35);
-  color: inherit;
-  font-size: 0.8125rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
+  transition: background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.savedHistoryBtn:hover {
-  background-color: rgb(0 0 0 / 0.55);
+.primaryBtn {
+  border: 1px solid var(--color-brand);
+  background-color: var(--color-brand);
+  color: var(--color-brand-on);
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background-color: var(--color-brand-hover);
+  border-color: var(--color-brand-hover);
+}
+
+.secondaryBtn {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.secondaryBtn:hover:not(:disabled) {
+  border-color: var(--color-brand);
+  background-color: var(--color-bg-subtle);
 }
 
 @media (max-width: 600px) {
-  .page {
-    gap: var(--space-6);
+  .stepCardNarrow {
+    padding: var(--space-5);
   }
 
-  .patientCard {
-    padding: var(--space-4);
-  }
-
-  .attachBtn,
-  .detachBtn,
-  .savedHistoryBtn {
+  .primaryBtn,
+  .secondaryBtn {
     inline-size: 100%;
-    justify-content: center;
+  }
+
+  .wizardNavBar,
+  .wizardNavRight {
+    flex-direction: column;
+    align-items: stretch;
+    inline-size: 100%;
+  }
+}
+
+@media print {
+  .noPrint {
+    display: none !important;
+  }
+
+  .page {
+    max-inline-size: none;
+    gap: 0;
   }
 }

@@ -164,4 +164,40 @@ class DocumentResponse(BaseModel):
         "cancelled"
     ]
 
-    snapshot: DocumentSnapshot    
+    snapshot: DocumentSnapshot
+
+
+class DocumentListItem(BaseModel):
+    id: int
+    reference: str
+    document_type: Literal["report", "prescription"]
+    status: Literal["active", "completed", "cancelled"]
+    created_at: datetime
+    patient: PatientResponse
+    doctor_name: str
+    doctor_specialty: str
+    analysis_id: int | None = None
+    predicted_grade: int | None = None
+    validated_grade: int | None = None
+    diagnosis_note: str | None = None
+    items_count: int = 0
+    has_snapshot: bool = False
+
+
+class DocumentDetailView(BaseModel):
+    id: int
+    reference: str
+    document_type: Literal["report", "prescription"]
+    status: Literal["active", "completed", "cancelled"]
+    issued_at: datetime
+    patient: PatientResponse
+    doctor: DocumentDoctorSnapshot
+    analysis_id: int | None = None
+    analyzed_at: datetime | None = None
+    predicted_grade: int | None = None
+    validated_grade: int | None = None
+    diagnosis_note: str | None = None
+    recommendations: str | None = None
+    follow_up_date: date | None = None
+    items: list[PrescriptionItemCreate] = Field(default_factory=list)
+    has_snapshot: bool = False

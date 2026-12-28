@@ -16,12 +16,16 @@ from app.schemas.auth import DoctorProfile
 
 from app.schemas.document import (
     DocumentCreate,
+    DocumentDetailView,
+    DocumentListItem,
     DocumentResponse
 )
 
 from app.services.document_service import (
     create_document,
-    get_document_by_id
+    get_document_by_id,
+    get_document_detail_view,
+    list_documents,
 )
 
 
@@ -69,6 +73,40 @@ def _pdf_response(
             "X-Content-Type-Options": "nosniff"
         }
     )
+
+@router.get(
+    "",
+    response_model=list[DocumentListItem]
+)
+def retrieve_documents_list(
+    cin: str | None = None,
+    current_doctor: DoctorProfile = Depends(
+        get_current_doctor
+    )
+) -> list[DocumentListItem]:
+
+    return list_documents(
+        current_doctor=current_doctor,
+        cin=cin
+    )
+
+
+@router.get(
+    "/detail/{document_id}",
+    response_model=DocumentDetailView
+)
+def retrieve_document_detail_view(
+    document_id: int = Path(..., gt=0),
+    current_doctor: DoctorProfile = Depends(
+        get_current_doctor
+    )
+) -> DocumentDetailView:
+
+    return get_document_detail_view(
+        document_id=document_id,
+        current_doctor=current_doctor
+    )
+
 
 @router.post(
     "",

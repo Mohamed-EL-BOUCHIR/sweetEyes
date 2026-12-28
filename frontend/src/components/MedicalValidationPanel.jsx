@@ -5,9 +5,10 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
-  FileText,
+  FolderOpen,
   Info,
   Lock,
+  Pencil,
   RotateCcw,
 } from 'lucide-react';
 import { DR_GRADES } from '../constants/drGrades';
@@ -26,7 +27,7 @@ const SEVERITY_BADGE_CLASS = {
 
 function formatDateTime(isoString, locale) {
   if (!isoString) {
-    return '—';
+    return '-';
   }
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
@@ -43,6 +44,7 @@ export default function MedicalValidationPanel({
   patientCin = '',
   onValidated,
   compact = false,
+  hideFollowUpLink = false,
 }) {
   const { token, doctor, handleSessionExpired } = useAuth();
   const { t, locale, getLocalizedGrade } = useLanguage();
@@ -61,6 +63,7 @@ export default function MedicalValidationPanel({
   const [notesDirty, setNotesDirty] = useState(false);
   const [clearNotesRequested, setClearNotesRequested] = useState(false);
 
+  const [isEditingDecision, setIsEditingDecision] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLockedByPrescription, setIsLockedByPrescription] = useState(false);
@@ -76,6 +79,7 @@ export default function MedicalValidationPanel({
     setNotesDraft(analysis?.notes ?? '');
     setNotesDirty(false);
     setClearNotesRequested(false);
+    setIsEditingDecision(false);
     setErrorMessage('');
     setIsLockedByPrescription(false);
     setSuccessMessage('');
@@ -148,6 +152,7 @@ export default function MedicalValidationPanel({
 
       setNotesDirty(false);
       setClearNotesRequested(false);
+      setIsEditingDecision(false);
       setSuccessMessage(
         updatedAnalysis.validated_grade === updatedAnalysis.predicted_grade
           ? t('validation.confirmSuccess', {
@@ -189,9 +194,28 @@ export default function MedicalValidationPanel({
             {t('validation.title')}
           </h3>
         </div>
-        <span className={styles.examChip}>
-          {t('validation.examChip', { id: analysis.id })}
-        </span>
+        <div className={styles.headerActions}>
+          {isAlreadyValidated &&
+            canDoctorValidate &&
+            !isLockedByPrescription &&
+            !isEditingDecision && (
+              <button
+                type="button"
+                className={styles.editToggleBtn}
+                onClick={() => {
+                  setIsEditingDecision(true);
+                  setErrorMessage('');
+                  setSuccessMessage('');
+                }}
+              >
+                <Pencil size={13} aria-hidden="true" />
+                <span>{t('validation.editDecisionBtn')}</span>
+              </button>
+            )}
+          <span className={styles.examChip}>
+            {t('validation.examChip', { id: analysis.id })}
+          </span>
+        </div>
       </div>
 
       <div className={styles.comparisonGrid}>
@@ -205,7 +229,7 @@ export default function MedicalValidationPanel({
                 SEVERITY_BADGE_CLASS[aiInfo?.severity || 'none']
               }`}
             >
-              {t('common.stage', { grade: analysis.predicted_grade })} —{' '}
+              {t('common.stage', { grade: analysis.predicted_grade })} ·{' '}
               {aiInfo?.label || '?'}
             </span>
           </div>
@@ -222,7 +246,7 @@ export default function MedicalValidationPanel({
                   SEVERITY_BADGE_CLASS[validatedInfo.severity]
                 }`}
               >
-                {t('common.stage', { grade: analysis.validated_grade })} —{' '}
+                {t('common.stage', { grade: analysis.validated_grade })} ·{' '}
                 {validatedInfo.label}
               </span>
               <span
@@ -251,7 +275,16 @@ export default function MedicalValidationPanel({
         </div>
       </div>
 
-      {!canDoctorValidate ? (
+      {isAlreadyValidated && !isEditingDecision ? (
+        analysis.notes ? (
+          <div className={styles.field}>
+            <span className={styles.cardLabel}>
+              {t('validation.notesLabel')}
+            </span>
+            <p className={styles.readOnlyNotes}>{analysis.notes}</p>
+          </div>
+        ) : null
+      ) : !canDoctorValidate ? (
         <div className={styles.infoBox} role="status">
           <Info size={16} className={styles.alertIcon} aria-hidden="true" />
           <span>{t('validation.adminNotice')}</span>
@@ -383,20 +416,36 @@ export default function MedicalValidationPanel({
                   <span>
                     {willCorrectAi
                       ? t('validation.correctBtn', { grade: selectedGrade })
-                      : t('validation.confirmBtn', { grade: selectedGrade })}
+                      : t('validation.confirmBtn')}
                   </span>
                 </>
               )}
             </button>
 
-            {isAlreadyValidated && patientCin && (
+            {isAlreadyValidated && isEditingDecision && (
+              <button
+                type="button"
+                className={styles.cancelEditBtn}
+                disabled={isSubmitting}
+                onClick={() => {
+                  setSelectedGrade(analysis.validated_grade);
+                  setNotesDraft(analysis.notes ?? '');
+                  setNotesDirty(false);
+                  setClearNotesRequested(false);
+                  setErrorMessage('');
+                  setIsEditingDecision(false);
+                }}
+              >
+                {t('validation.cancelEditBtn')}
+              </button>
+            )}
+
+            {!hideFollowUpLink && isAlreadyValidated && patientCin && (
               <Link
-                to={`/reports?cin=${encodeURIComponent(
-                  patientCin
-                )}&analysisId=${analysis.id}`}
+                to={`/history/${encodeURIComponent(patientCin)}`}
                 className={styles.secondaryLinkBtn}
               >
-                <FileText size={15} aria-hidden="true" />
+                <FolderOpen size={15} aria-hidden="true" />
                 <span>{t('validation.writeReport')}</span>
               </Link>
             )}

@@ -1,69 +1,13 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
 
-  /* AMOLED Dark Palette */
-  --color-bg-page: #000000;
-  --color-bg-surface: #0a0a0c;
-  --color-bg-warm: #0d0d10;
-  --color-bg-subtle: #16161a;
-  --color-bg-stage: #000000;
-  --color-bg-stage-elevated: #18181b;
-
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #d4d4d8;
-  --color-text-muted: #a1a1aa;
-  --color-text-inverse: #000000;
-
-  --color-brand: #38bdf8;
-  --color-brand-hover: #7dd3fc;
-  --color-brand-soft: rgb(56 189 248 / 0.14);
-  --color-brand-text: #7dd3fc;
-
-  --color-accent: #fb923c;
-  --color-border: #1f1f24;
-  --color-border-warm: #27272a;
-  --color-border-strong: #3f3f46;
-
-  /* Severity colors */
-  --color-severity-none-bg: rgb(52 211 153 / 0.1);
-  --color-severity-none-border: rgb(52 211 153 / 0.35);
-  --color-severity-none-text: #6ee7b7;
-  --color-severity-none-dot: #34d399;
-
-  --color-severity-low-bg: rgb(56 189 248 / 0.1);
-  --color-severity-low-border: rgb(56 189 248 / 0.35);
-  --color-severity-low-text: #7dd3fc;
-  --color-severity-low-dot: #38bdf8;
-
-  --color-severity-moderate-bg: rgb(251 191 36 / 0.1);
-  --color-severity-moderate-border: rgb(251 191 36 / 0.35);
-  --color-severity-moderate-text: #fcd34d;
-  --color-severity-moderate-dot: #fbbf24;
-
-  --color-severity-high-bg: rgb(251 146 60 / 0.12);
-  --color-severity-high-border: rgb(251 146 60 / 0.4);
-  --color-severity-high-text: #fdba74;
-  --color-severity-high-dot: #fb923c;
-
-  --color-severity-critical-bg: rgb(248 113 113 / 0.12);
-  --color-severity-critical-border: rgb(248 113 113 / 0.4);
-  --color-severity-critical-text: #fca5a5;
-  --color-severity-critical-dot: #f87171;
-
-  --color-error-bg: rgb(248 113 113 / 0.12);
-  --color-error-border: rgb(248 113 113 / 0.4);
-  --color-error-text: #fca5a5;
-
-  /* Focus ring */
-  --color-focus-ring: #38bdf8;
-
-  /* Typography */
-  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
-    sans-serif;
+  /* Typography - Clinical Studio */
+  --font-sans: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui,
+    -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
 
-  /* Spacing scale */
+  /* Spacing scale (4px base grid) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -74,13 +18,242 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Radii */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
+  /* Concentric Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.6875rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
   --radius-full: 9999px;
 
+  /* Motion */
+  --transition-fast: 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Layout */
-  --container-max: 68rem;
-  --touch-target-min: 2.75rem;
+  --container-max: 72rem;
+  --touch-target-min: 2.625rem;
+
+  /* Optical Darkroom Aperture (consistent across themes for retinal inspection) */
+  --color-bg-stage: #0a0a09;
+  --color-bg-stage-elevated: #161615;
+
+  /* Default: Clinical Porcelain (Light Theme) */
+  --color-bg-page: #f5f7fb;
+  --color-bg-header: rgb(255 255 255 / 0.88);
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-warm: #f8fafc;
+  --color-bg-subtle: #eef2f7;
+  --color-surface-hover: #e6ecf5;
+
+  /* Inset Form Controls */
+  --color-control-bg: #f1f5f9;
+  --color-control-bg-focus: #ffffff;
+  --color-control-border: rgb(15 23 42 / 0.14);
+
+  /* 4-tier Text Hierarchy */
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #64748b;
+  --color-text-inverse: #ffffff;
+
+  /* Clinical Cobalt Brand Accent */
+  --color-brand: #2563eb;
+  --color-brand-hover: #1d4ed8;
+  --color-brand-on: #ffffff;
+  --color-brand-soft: rgb(37 99 235 / 0.09);
+  --color-brand-border: rgb(37 99 235 / 0.24);
+  --color-brand-text: #1d4ed8;
+  --color-focus-ring: #2563eb;
+  --color-focus-halo: rgb(37 99 235 / 0.18);
+
+  --color-accent: #d97706;
+
+  /* Whisper-quiet Borders & Layered Light Elevation */
+  --color-border: rgb(15 23 42 / 0.07);
+  --color-border-warm: rgb(15 23 42 / 0.09);
+  --color-border-strong: rgb(15 23 42 / 0.16);
+
+  --shadow-surface: 0 0 0 1px rgb(15 23 42 / 0.05),
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 6px 16px -4px rgb(15 23 42 / 0.04);
+  --shadow-card: 0 0 0 1px rgb(15 23 42 / 0.06),
+    0 4px 12px -2px rgb(15 23 42 / 0.06),
+    0 16px 32px -8px rgb(15 23 42 / 0.06);
+
+  /* Clinical 5-Stage Severity Tokens (Light) */
+  --color-severity-none-bg: rgb(16 185 129 / 0.1);
+  --color-severity-none-border: rgb(5 150 105 / 0.26);
+  --color-severity-none-text: #047857;
+  --color-severity-none-dot: #10b981;
+
+  --color-severity-low-bg: rgb(14 165 233 / 0.1);
+  --color-severity-low-border: rgb(2 132 199 / 0.26);
+  --color-severity-low-text: #0369a1;
+  --color-severity-low-dot: #0ea5e9;
+
+  --color-severity-moderate-bg: rgb(245 158 11 / 0.11);
+  --color-severity-moderate-border: rgb(217 119 6 / 0.28);
+  --color-severity-moderate-text: #b45309;
+  --color-severity-moderate-dot: #f59e0b;
+
+  --color-severity-high-bg: rgb(249 115 22 / 0.11);
+  --color-severity-high-border: rgb(234 88 12 / 0.28);
+  --color-severity-high-text: #c2410c;
+  --color-severity-high-dot: #f97316;
+
+  --color-severity-critical-bg: rgb(239 68 68 / 0.1);
+  --color-severity-critical-border: rgb(220 38 38 / 0.28);
+  --color-severity-critical-text: #b91c1c;
+  --color-severity-critical-dot: #ef4444;
+
+  --color-error-bg: rgb(239 68 68 / 0.09);
+  --color-error-border: rgb(220 38 38 / 0.28);
+  --color-error-text: #b91c1c;
+}
+
+/* Neutral Graphite (Dark Theme) - via system preference when unpinned, or explicit data-theme="dark" */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --color-bg-page: #111110;
+    --color-bg-header: rgb(17 17 16 / 0.9);
+    --color-bg-surface: #181817;
+    --color-bg-elevated: #20201e;
+    --color-bg-warm: #151514;
+    --color-bg-subtle: #252523;
+    --color-surface-hover: #2d2d2a;
+
+    --color-control-bg: #131312;
+    --color-control-bg-focus: #191918;
+    --color-control-border: rgb(255 255 255 / 0.14);
+
+    --color-text-primary: #ecebe8;
+    --color-text-secondary: #bab8b2;
+    --color-text-muted: #8a8882;
+    --color-text-inverse: #111110;
+
+    --color-brand: #4b83c3;
+    --color-brand-hover: #3b70ad;
+    --color-brand-on: #ffffff;
+    --color-brand-soft: rgb(75 131 195 / 0.15);
+    --color-brand-border: rgb(107 158 216 / 0.32);
+    --color-brand-text: #8eb8e5;
+    --color-focus-ring: #6b9ed8;
+    --color-focus-halo: rgb(75 131 195 / 0.24);
+
+    --color-accent: #d4a359;
+
+    --color-border: rgb(255 255 255 / 0.08);
+    --color-border-warm: rgb(255 255 255 / 0.1);
+    --color-border-strong: rgb(255 255 255 / 0.18);
+
+    --shadow-surface: 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 4px 14px -4px rgb(0 0 0 / 0.45);
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.08),
+      0 14px 32px -8px rgb(0 0 0 / 0.58);
+
+    --color-severity-none-bg: rgb(52 168 122 / 0.13);
+    --color-severity-none-border: rgb(74 190 144 / 0.3);
+    --color-severity-none-text: #74c9a4;
+    --color-severity-none-dot: #4ab88a;
+
+    --color-severity-low-bg: rgb(75 131 195 / 0.14);
+    --color-severity-low-border: rgb(107 158 216 / 0.3);
+    --color-severity-low-text: #8eb8e5;
+    --color-severity-low-dot: #6b9ed8;
+
+    --color-severity-moderate-bg: rgb(212 163 89 / 0.14);
+    --color-severity-moderate-border: rgb(212 163 89 / 0.34);
+    --color-severity-moderate-text: #e0be85;
+    --color-severity-moderate-dot: #d4a359;
+
+    --color-severity-high-bg: rgb(214 128 73 / 0.14);
+    --color-severity-high-border: rgb(224 146 95 / 0.34);
+    --color-severity-high-text: #e6ac83;
+    --color-severity-high-dot: #d68049;
+
+    --color-severity-critical-bg: rgb(208 92 92 / 0.15);
+    --color-severity-critical-border: rgb(222 114 114 / 0.35);
+    --color-severity-critical-text: #e39a9a;
+    --color-severity-critical-dot: #d46a6a;
+
+    --color-error-bg: rgb(208 92 92 / 0.14);
+    --color-error-border: rgb(222 114 114 / 0.35);
+    --color-error-text: #e39a9a;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg-page: #111110;
+  --color-bg-header: rgb(17 17 16 / 0.9);
+  --color-bg-surface: #181817;
+  --color-bg-elevated: #20201e;
+  --color-bg-warm: #151514;
+  --color-bg-subtle: #252523;
+  --color-surface-hover: #2d2d2a;
+
+  --color-control-bg: #131312;
+  --color-control-bg-focus: #191918;
+  --color-control-border: rgb(255 255 255 / 0.14);
+
+  --color-text-primary: #ecebe8;
+  --color-text-secondary: #bab8b2;
+  --color-text-muted: #8a8882;
+  --color-text-inverse: #111110;
+
+  --color-brand: #4b83c3;
+  --color-brand-hover: #3b70ad;
+  --color-brand-on: #ffffff;
+  --color-brand-soft: rgb(75 131 195 / 0.15);
+  --color-brand-border: rgb(107 158 216 / 0.32);
+  --color-brand-text: #8eb8e5;
+  --color-focus-ring: #6b9ed8;
+  --color-focus-halo: rgb(75 131 195 / 0.24);
+
+  --color-accent: #d4a359;
+
+  --color-border: rgb(255 255 255 / 0.08);
+  --color-border-warm: rgb(255 255 255 / 0.1);
+  --color-border-strong: rgb(255 255 255 / 0.18);
+
+  --shadow-surface: 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 4px 14px -4px rgb(0 0 0 / 0.45);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 14px 32px -8px rgb(0 0 0 / 0.58);
+
+  --color-severity-none-bg: rgb(52 168 122 / 0.13);
+  --color-severity-none-border: rgb(74 190 144 / 0.3);
+  --color-severity-none-text: #74c9a4;
+  --color-severity-none-dot: #4ab88a;
+
+  --color-severity-low-bg: rgb(75 131 195 / 0.14);
+  --color-severity-low-border: rgb(107 158 216 / 0.3);
+  --color-severity-low-text: #8eb8e5;
+  --color-severity-low-dot: #6b9ed8;
+
+  --color-severity-moderate-bg: rgb(212 163 89 / 0.14);
+  --color-severity-moderate-border: rgb(212 163 89 / 0.34);
+  --color-severity-moderate-text: #e0be85;
+  --color-severity-moderate-dot: #d4a359;
+
+  --color-severity-high-bg: rgb(214 128 73 / 0.14);
+  --color-severity-high-border: rgb(224 146 95 / 0.34);
+  --color-severity-high-text: #e6ac83;
+  --color-severity-high-dot: #d68049;
+
+  --color-severity-critical-bg: rgb(208 92 92 / 0.15);
+  --color-severity-critical-border: rgb(222 114 114 / 0.35);
+  --color-severity-critical-text: #e39a9a;
+  --color-severity-critical-dot: #d46a6a;
+
+  --color-error-bg: rgb(208 92 92 / 0.14);
+  --color-error-border: rgb(222 114 114 / 0.35);
+  --color-error-text: #e39a9a;
 }

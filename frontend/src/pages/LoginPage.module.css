@@ -7,14 +7,14 @@
 
 .card {
   inline-size: 100%;
-  max-inline-size: 28rem;
+  max-inline-size: 29rem;
   background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-warm);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  box-shadow: var(--shadow-card);
 }
 
 .header {
@@ -124,13 +124,15 @@
   min-block-size: var(--touch-target-min);
   padding-block: var(--space-2);
   padding-inline: 2.5rem var(--space-3);
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-control-bg);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .inputWithToggle {
@@ -139,13 +141,14 @@
 
 .input::placeholder {
   color: var(--color-text-muted);
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .input:focus {
   outline: none;
+  background-color: var(--color-control-bg-focus);
   border-color: var(--color-brand);
-  box-shadow: 0 0 0 2px var(--color-brand-soft);
+  box-shadow: 0 0 0 3px var(--color-focus-halo);
 }
 
 .input:disabled {
@@ -184,7 +187,7 @@
   border: none;
   border-radius: var(--radius-md);
   background-color: var(--color-brand);
-  color: var(--color-text-inverse);
+  color: var(--color-brand-on);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   font-weight: 600;
@@ -204,8 +207,8 @@
 .spinner {
   inline-size: 1rem;
   block-size: 1rem;
-  border: 2px solid rgb(0 0 0 / 0.25);
-  border-top-color: var(--color-text-inverse);
+  border: 2px solid rgb(255 255 255 / 0.3);
+  border-block-start-color: var(--color-brand-on);
   border-radius: var(--radius-full);
   animation: spin 0.7s linear infinite;
 }
@@ -228,16 +231,20 @@
 
 .demoHeader {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: 0.2rem;
 }
 
 .demoTitle {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
+}
+
+.demoHint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
 }
 
 .demoAccountsGrid {
@@ -247,20 +254,54 @@
 }
 
 .demoFillBtn {
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-warm);
   border-radius: var(--radius-sm);
   color: var(--color-brand-text);
   font-size: 0.75rem;
   font-weight: 600;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  min-block-size: var(--touch-target-min);
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: flex-start;
-  gap: 0.15rem;
-  text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  gap: 0.2rem;
+  text-align: start;
+  box-shadow: var(--shadow-surface);
+  transition: background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.demoFillBtnActive {
+  background-color: var(--color-brand-soft);
+  border-color: var(--color-brand);
+}
+
+.demoTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  inline-size: 100%;
+}
+
+.demoName {
+  color: var(--color-text-primary);
+}
+
+.demoSelectedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.65rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-severity-none-bg);
+  color: var(--color-severity-none-text);
+  border: 1px solid var(--color-severity-none-border);
+  flex-shrink: 0;
 }
 
 .demoRole {

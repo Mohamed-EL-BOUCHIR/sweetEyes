@@ -5,6 +5,8 @@
     box-sizing: border-box;
     -webkit-text-size-adjust: 100%;
     overflow-x: clip;
+    scroll-padding-block-start: 7rem;
+    accent-color: var(--color-brand);
   }
 
   *,
@@ -44,6 +46,7 @@
 @layer base {
   body {
     font-family: var(--font-sans);
+    font-size: 0.9375rem;
     line-height: 1.55;
     color: var(--color-text-primary);
     background-color: var(--color-bg-page);
@@ -51,21 +54,36 @@
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1,
   h2,
   h3 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   a {
-    color: var(--color-brand);
+    color: var(--color-brand-text);
     text-underline-offset: 0.2em;
   }
 
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
   :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 3px solid var(--color-focus-ring);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
@@ -73,13 +91,21 @@
     cursor: pointer;
   }
 
+  button:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
   button:disabled {
     cursor: not-allowed;
-    opacity: 0.6;
+    opacity: 0.5;
   }
 }
 
 @layer utilities {
+  [dir='rtl'] .rtl-flip {
+    transform: scaleX(-1);
+  }
+
   .visually-hidden:where(:not(:focus-within, :active)) {
     position: absolute !important;
     clip-path: inset(50%) !important;
@@ -100,7 +126,7 @@
     padding-block: var(--space-2);
     padding-inline: var(--space-4);
     background-color: var(--color-brand);
-    color: var(--color-text-inverse);
+    color: var(--color-brand-on);
     border-radius: var(--radius-sm);
     font-weight: 600;
     text-decoration: none;
@@ -114,6 +140,10 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+
+    button:active:not(:disabled) {
+      transform: none;
     }
   }
 }

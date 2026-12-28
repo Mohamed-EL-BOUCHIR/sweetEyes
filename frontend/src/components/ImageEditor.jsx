@@ -4,13 +4,20 @@ import {
   FileWarning,
   ImagePlus,
   Microscope,
+  Move,
   RefreshCw,
   RotateCcw,
   RotateCw,
   Upload,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import styles from './ImageEditor.module.css';
+
+const MIN_ZOOM = 0.4;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 0.2;
 
 export default function ImageEditor({
   imageSrc,
@@ -39,8 +46,16 @@ export default function ImageEditor({
   const zoomInputId = useId();
 
   const paddingOptions = [
-    { id: 'black', label: t('editor.paddingBlack'), swatchClass: styles.swatchBlack },
-    { id: 'white', label: t('editor.paddingWhite'), swatchClass: styles.swatchWhite },
+    {
+      id: 'black',
+      label: t('editor.paddingBlack'),
+      swatchClass: styles.swatchBlack,
+    },
+    {
+      id: 'white',
+      label: t('editor.paddingWhite'),
+      swatchClass: styles.swatchWhite,
+    },
   ];
 
   const triggerFilePicker = () => {
@@ -86,6 +101,14 @@ export default function ImageEditor({
 
   const rotateClockwise = () => {
     onRotationChange((prev) => (prev + 90) % 360);
+  };
+
+  const adjustZoom = (delta) => {
+    const next = Math.min(
+      MAX_ZOOM,
+      Math.max(MIN_ZOOM, Math.round((zoom + delta) * 100) / 100)
+    );
+    onZoomChange(next);
   };
 
   const stageBackground = paddingColor === 'white' ? '#ffffff' : '#000000';
@@ -135,7 +158,7 @@ export default function ImageEditor({
             disabled={isAnalyzing}
           >
             <Upload size={14} aria-hidden="true" />
-            {t('editor.chooseAnother')}
+            <span>{t('editor.chooseAnother')}</span>
           </button>
         </div>
       )}
@@ -145,57 +168,77 @@ export default function ImageEditor({
           className={`${styles.dropzone} ${
             isDragOver ? styles.dropzoneActive : ''
           }`}
+          onClick={triggerFilePicker}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
         >
           <span className={styles.dropzoneIcon} aria-hidden="true">
-            <ImagePlus size={28} />
+            <ImagePlus size={26} />
           </span>
-          <p className={styles.dropzoneText}>
-            {t('editor.dropzoneBefore')}{' '}
-            <strong>{t('editor.dropzoneFormats')}</strong>
-            {t('editor.dropzoneAfter')}
-          </p>
+          <div className={styles.dropzoneCopy}>
+            <strong className={styles.dropzoneTitle}>
+              {t('editor.dropzoneTitle')}
+            </strong>
+            <span className={styles.dropzoneSub}>
+              {t('editor.dropzoneFormats')}
+            </span>
+          </div>
           <button
             type="button"
             className={styles.uploadButton}
-            onClick={triggerFilePicker}
+            onClick={(event) => {
+              event.stopPropagation();
+              triggerFilePicker();
+            }}
           >
             <Upload size={18} aria-hidden="true" />
-            {t('editor.importBtn')}
+            <span>{t('editor.importBtn')}</span>
           </button>
         </div>
       ) : (
         <>
-          <div
-            className={styles.stage}
-            role="region"
-            aria-label={t('editor.stageAria')}
-            aria-busy={isAnalyzing}
-          >
-            <Cropper
-              image={imageSrc}
-              crop={crop}
-              zoom={zoom}
-              minZoom={0.4}
-              maxZoom={3}
-              rotation={rotation}
-              aspect={1}
-              restrictPosition={false}
-              onCropChange={onCropChange}
-              onZoomChange={onZoomChange}
-              onCropComplete={onCropComplete}
-              style={{
-                containerStyle: { backgroundColor: stageBackground },
-              }}
-            />
-            {isAnalyzing && (
-              <div className={styles.stageOverlay} role="status" aria-live="polite">
-                <span className={styles.stageSpinner} aria-hidden="true" />
-                <span>{t('editor.analyzing')}</span>
-              </div>
-            )}
+          <div className={styles.stageContainer}>
+            <div
+              className={styles.stage}
+              role="region"
+              aria-label={t('editor.stageAria')}
+              aria-busy={isAnalyzing}
+            >
+              <Cropper
+                image={imageSrc}
+                crop={crop}
+                zoom={zoom}
+                minZoom={MIN_ZOOM}
+                maxZoom={MAX_ZOOM}
+                rotation={rotation}
+                aspect={1}
+                restrictPosition={false}
+                onCropChange={onCropChange}
+                onZoomChange={onZoomChange}
+                onCropComplete={onCropComplete}
+                style={{
+                  containerStyle: { backgroundColor: stageBackground },
+                }}
+              />
+              {isAnalyzing && (
+                <div
+                  className={styles.stageOverlay}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className={styles.stageSpinner} aria-hidden="true" />
+                  <span>{t('editor.analyzing')}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.stageHintBar}>
+              <span className={styles.stageHintText}>
+                <Move size={14} aria-hidden="true" />
+                <span>{t('editor.stageHint')}</span>
+              </span>
+            </div>
           </div>
 
           <div className={styles.controlsGrid}>
@@ -212,7 +255,7 @@ export default function ImageEditor({
                   aria-label={t('editor.rotateLeftAria')}
                 >
                   <RotateCcw size={16} aria-hidden="true" />
-                  -90°
+                  <span>-90°</span>
                 </button>
                 <button
                   type="button"
@@ -222,7 +265,7 @@ export default function ImageEditor({
                   aria-label={t('editor.rotateRightAria')}
                 >
                   <RotateCw size={16} aria-hidden="true" />
-                  +90°
+                  <span>+90°</span>
                 </button>
               </div>
             </div>
@@ -251,7 +294,7 @@ export default function ImageEditor({
                       className={`${styles.colorSwatch} ${opt.swatchClass}`}
                       aria-hidden="true"
                     />
-                    {opt.label}
+                    <span>{opt.label}</span>
                   </button>
                 ))}
               </div>
@@ -261,17 +304,37 @@ export default function ImageEditor({
               <label htmlFor={zoomInputId} className={styles.controlLabel}>
                 {t('editor.zoomLabel', { zoom: zoom.toFixed(2) })}
               </label>
-              <input
-                id={zoomInputId}
-                type="range"
-                min={0.4}
-                max={3}
-                step={0.05}
-                value={zoom}
-                onChange={(e) => onZoomChange(Number(e.target.value))}
-                disabled={isAnalyzing}
-                className={styles.rangeInput}
-              />
+              <div className={styles.zoomControlRow}>
+                <button
+                  type="button"
+                  className={styles.zoomStepBtn}
+                  onClick={() => adjustZoom(-ZOOM_STEP)}
+                  disabled={isAnalyzing || zoom <= MIN_ZOOM}
+                  aria-label={t('editor.zoomOutAria')}
+                >
+                  <ZoomOut size={16} aria-hidden="true" />
+                </button>
+                <input
+                  id={zoomInputId}
+                  type="range"
+                  min={MIN_ZOOM}
+                  max={MAX_ZOOM}
+                  step={0.05}
+                  value={zoom}
+                  onChange={(e) => onZoomChange(Number(e.target.value))}
+                  disabled={isAnalyzing}
+                  className={styles.rangeInput}
+                />
+                <button
+                  type="button"
+                  className={styles.zoomStepBtn}
+                  onClick={() => adjustZoom(ZOOM_STEP)}
+                  disabled={isAnalyzing || zoom >= MAX_ZOOM}
+                  aria-label={t('editor.zoomInAria')}
+                >
+                  <ZoomIn size={16} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -284,7 +347,7 @@ export default function ImageEditor({
                 disabled={isAnalyzing}
               >
                 <Upload size={16} aria-hidden="true" />
-                {t('editor.changeImage')}
+                <span>{t('editor.changeImage')}</span>
               </button>
               <button
                 type="button"
@@ -293,7 +356,7 @@ export default function ImageEditor({
                 disabled={isAnalyzing}
               >
                 <RefreshCw size={16} aria-hidden="true" />
-                {t('editor.reset')}
+                <span>{t('editor.reset')}</span>
               </button>
             </div>
 
