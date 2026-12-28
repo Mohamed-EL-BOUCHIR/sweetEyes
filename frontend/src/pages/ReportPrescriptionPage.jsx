@@ -18,8 +18,8 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { getGradeInfo } from '../constants/drGrades';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import {
   getPatientHistory,
   normalizeCin,
@@ -61,7 +61,7 @@ function createEmptyItem(id) {
   };
 }
 
-function formatDateTime(isoString) {
+function formatDateTime(isoString, locale) {
   if (!isoString) {
     return '—';
   }
@@ -69,27 +69,28 @@ function formatDateTime(isoString) {
   if (Number.isNaN(date.getTime())) {
     return isoString;
   }
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
 }
 
-function formatDateOnly(isoDate) {
+function formatDateOnly(isoDate, locale, notSpecifiedLabel) {
   if (!isoDate) {
-    return 'Non spécifiée';
+    return notSpecifiedLabel;
   }
   const date = new Date(`${isoDate}T00:00:00`);
   if (Number.isNaN(date.getTime())) {
     return isoDate;
   }
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'long',
   }).format(date);
 }
 
 export default function ReportPrescriptionPage() {
   const { token, doctor, handleSessionExpired } = useAuth();
+  const { t, locale, getLocalizedGrade } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const nextItemIdRef = useRef(1);
@@ -97,21 +98,18 @@ export default function ReportPrescriptionPage() {
   const initialCinParam = searchParams.get('cin') || '';
   const initialAnalysisIdParam = searchParams.get('analysisId') || '';
 
-  // Step 1: Patient & validated exam selection
   const [cinInput, setCinInput] = useState(normalizeCin(initialCinParam));
   const [isLoadingPatient, setIsLoadingPatient] = useState(false);
   const [patientError, setPatientError] = useState('');
   const [patientHistory, setPatientHistory] = useState(null);
   const [selectedAnalysisId, setSelectedAnalysisId] = useState('');
 
-  // Step 2: Doctor-authored clinical report & prescription form (NO automatic treatment)
   const [diagnosisNote, setDiagnosisNote] = useState('');
   const [recommendations, setRecommendations] = useState('');
   const [followUpDate, setFollowUpDate] = useState('');
   const [items, setItems] = useState([]);
   const [formError, setFormError] = useState('');
 
-  // Step 3: Preview & confirmation
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isConfirmedCheckbox, setIsConfirmedCheckbox] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -121,8 +119,8 @@ export default function ReportPrescriptionPage() {
   const [savedDocument, setSavedDocument] = useState(null);
 
   useEffect(() => {
-    document.title = 'Rapport & Ordonnance | Sweet Eyes';
-  }, []);
+    document.title = t('reports.pageTitle');
+  }, [t]);
 
   const demoShortcuts = useMemo(() => {
     if (!doctor) {
@@ -172,15 +170,13 @@ export default function ReportPrescriptionPage() {
         setPatientHistory(null);
         setSelectedAnalysisId('');
         setPatientError(
-          err instanceof Error
-            ? err.message
-            : 'Impossible de charger ce dossier patient.'
+          err instanceof Error ? err.message : t('analyze.loadPatientError')
         );
       } finally {
         setIsLoadingPatient(false);
       }
     },
-    [handleSessionExpired, navigate, token]
+    [handleSessionExpired, navigate, token, t]
   );
 
   useEffect(() => {
@@ -231,31 +227,23 @@ export default function ReportPrescriptionPage() {
     setSubmitError('');
 
     if (!patientHistory?.patient || !selectedAnalysis) {
-      setFormError(
-        'Veuillez sélectionner un patient et un examen avant de prévisualiser le document.'
-      );
+      setFormError(t('reports.errSelectExam'));
       return;
     }
 
     if (!isSelectedExamValidated) {
-      setFormError(
-        "Cet examen n'a pas encore de stade validé par un médecin. Seuls les examens validés peuvent faire l'objet d'un rapport officiel."
-      );
+      setFormError(t('reports.errNotValidated'));
       return;
     }
 
     if (!diagnosisNote.trim()) {
-      setFormError(
-        'Veuillez saisir vos observations cliniques avant de prévisualiser le rapport.'
-      );
+      setFormError(t('reports.errNoDiagnosis'));
       return;
     }
 
     const hasIncompleteItem = items.some((item) => !item.item_name.trim());
     if (hasIncompleteItem) {
-      setFormError(
-        'Chaque ligne ajoutée à l’ordonnance doit comporter le nom du médicament ou de l’examen prescrit (ou supprimez la ligne vide).'
-      );
+      setFormError(t('reports.errIncompleteItem'));
       return;
     }
 
@@ -291,9 +279,7 @@ export default function ReportPrescriptionPage() {
         return;
       }
       setSubmitError(
-        err instanceof Error
-          ? err.message
-          : "Impossible de générer l'aperçu PDF brouillon."
+        err instanceof Error ? err.message : t('dashboard.genericError')
       );
     } finally {
       setIsPreviewingPdf(false);
@@ -302,9 +288,7 @@ export default function ReportPrescriptionPage() {
 
   const handleConfirmAndGenerate = async () => {
     if (!isConfirmedCheckbox) {
-      setSubmitError(
-        'Veuillez cocher la case de confirmation médicale avant de valider.'
-      );
+      setSubmitError(t('reports.errConfirmCheckbox'));
       return;
     }
 
@@ -324,9 +308,7 @@ export default function ReportPrescriptionPage() {
         return;
       }
       setSubmitError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur est survenue lors de l'enregistrement du document."
+        err instanceof Error ? err.message : t('dashboard.genericError')
       );
     } finally {
       setIsSubmitting(false);
@@ -352,9 +334,7 @@ export default function ReportPrescriptionPage() {
         return;
       }
       setSubmitError(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de télécharger le PDF officiel.'
+        err instanceof Error ? err.message : t('dashboard.genericError')
       );
     } finally {
       setIsDownloadingPdf(false);
@@ -362,11 +342,15 @@ export default function ReportPrescriptionPage() {
   };
 
   const aiInfo = selectedAnalysis
-    ? getGradeInfo(selectedAnalysis.predicted_grade)
+    ? getLocalizedGrade(selectedAnalysis.predicted_grade)
     : null;
   const validatedInfo = isSelectedExamValidated
-    ? getGradeInfo(selectedAnalysis.validated_grade)
+    ? getLocalizedGrade(selectedAnalysis.validated_grade)
     : null;
+
+  const savedRefSuffix = savedDocument?.snapshot?.reference
+    ? ` (${savedDocument.snapshot.reference})`
+    : '';
 
   return (
     <div className={styles.page}>
@@ -374,7 +358,7 @@ export default function ReportPrescriptionPage() {
         <div className={styles.headerTop}>
           <span className={styles.badge}>
             <FileText size={15} aria-hidden="true" />
-            <span>Rapport médical &amp; Ordonnance (US13)</span>
+            <span>{t('reports.badge')}</span>
           </span>
           <Link
             to={
@@ -385,29 +369,20 @@ export default function ReportPrescriptionPage() {
             className={styles.backLink}
           >
             <ArrowLeft size={15} aria-hidden="true" />
-            <span>Retour à l&apos;historique</span>
+            <span>{t('reports.backToHistory')}</span>
           </Link>
         </div>
-        <h1 className={styles.title}>
-          Rédiger un rapport médical ou une ordonnance
-        </h1>
-        <p className={styles.subtitle}>
-          Sélectionnez un dossier patient et un examen validé, rédigez vos
-          observations et prescriptions manuellement, puis prévisualisez et
-          confirmez le document.
-        </p>
+        <h1 className={styles.title}>{t('reports.title')}</h1>
+        <p className={styles.subtitle}>{t('reports.subtitle')}</p>
       </header>
 
       <aside
         className={`${styles.noAutoBanner} ${styles.noPrint}`}
-        aria-label="Règle de responsabilité médicale"
+        aria-label={t('reports.noAutoTitle')}
       >
         <ShieldAlert size={18} className={styles.bannerIcon} aria-hidden="true" />
         <span>
-          <strong>Aucun traitement automatique :</strong> Sweet Eyes ne propose
-          et ne pré-remplit aucun médicament. Toute observation, recommandation
-          ou ordonnance est rédigée et validée exclusivement par le médecin
-          connecté.
+          <strong>{t('reports.noAutoTitle')}</strong> {t('reports.noAutoBody')}
         </span>
       </aside>
 
@@ -418,7 +393,7 @@ export default function ReportPrescriptionPage() {
             aria-labelledby="step1-patient-heading"
           >
             <h2 id="step1-patient-heading" className={styles.sectionTitle}>
-              1. Patient et examen validé
+              {t('reports.step1Title')}
             </h2>
 
             <form
@@ -428,7 +403,7 @@ export default function ReportPrescriptionPage() {
             >
               <div className={styles.searchInputWrap}>
                 <label htmlFor="report-cin-input" className="visually-hidden">
-                  CIN du patient
+                  {t('reports.cinAria')}
                 </label>
                 <Search
                   size={16}
@@ -440,7 +415,7 @@ export default function ReportPrescriptionPage() {
                   type="text"
                   value={cinInput}
                   onChange={(e) => setCinInput(e.target.value.toUpperCase())}
-                  placeholder="Rechercher un patient par CIN (ex. R123456780)"
+                  placeholder={t('reports.cinPlaceholder')}
                   maxLength={32}
                   disabled={isLoadingPatient}
                   className={styles.searchInput}
@@ -452,14 +427,16 @@ export default function ReportPrescriptionPage() {
                 className={styles.primaryBtn}
                 disabled={isLoadingPatient}
               >
-                {isLoadingPatient ? 'Chargement...' : 'Charger le dossier'}
+                {isLoadingPatient
+                  ? t('common.loading')
+                  : t('reports.loadDossier')}
               </button>
             </form>
 
             {demoShortcuts.length > 0 && (
               <div className={styles.shortcutsRow}>
                 <span className={styles.shortcutsLabel}>
-                  Dossiers accessibles :
+                  {t('reports.accessibleFiles')}
                 </span>
                 <div className={styles.shortcutChips}>
                   {demoShortcuts.map((item) => (
@@ -500,7 +477,7 @@ export default function ReportPrescriptionPage() {
                     </code>
                   </span>
                   <span className={styles.doctorTag}>
-                    Signataire : <strong>{doctor?.full_name}</strong> (
+                    {t('reports.signer')} <strong>{doctor?.full_name}</strong> (
                     {doctor?.specialty})
                   </span>
                 </div>
@@ -508,16 +485,12 @@ export default function ReportPrescriptionPage() {
                 {patientHistory.analyses.length === 0 ? (
                   <div className={styles.warningBox} role="status">
                     <AlertTriangle size={18} className={styles.alertIcon} aria-hidden="true" />
-                    <span>
-                      Ce patient n&apos;a pas encore d&apos;examen enregistré.
-                      Effectuez d&apos;abord une analyse et sa validation
-                      médicale.
-                    </span>
+                    <span>{t('reports.noExamWarning')}</span>
                   </div>
                 ) : (
                   <div className={styles.field}>
                     <label htmlFor="analysis-select" className={styles.label}>
-                      Examen rétinien de référence
+                      {t('reports.examSelectLabel')}
                     </label>
                     <select
                       id="analysis-select"
@@ -531,13 +504,18 @@ export default function ReportPrescriptionPage() {
                       {patientHistory.analyses.map((analysis) => {
                         const valStatus =
                           analysis.validated_grade !== null
-                            ? `Validé : Stade ${analysis.validated_grade}`
-                            : 'Non validé';
+                            ? t('reports.examValidatedShort', {
+                                grade: analysis.validated_grade,
+                              })
+                            : t('reports.examUnvalidatedShort');
                         return (
                           <option key={analysis.id} value={String(analysis.id)}>
-                            Examen #{analysis.id} —{' '}
-                            {formatDateTime(analysis.analyzed_at)} (IA : Stade{' '}
-                            {analysis.predicted_grade} | {valStatus})
+                            {t('reports.examOption', {
+                              id: analysis.id,
+                              date: formatDateTime(analysis.analyzed_at, locale),
+                              ai: analysis.predicted_grade,
+                              status: valStatus,
+                            })}
                           </option>
                         );
                       })}
@@ -549,10 +527,9 @@ export default function ReportPrescriptionPage() {
                   <div className={styles.warningBox} role="alert">
                     <AlertTriangle size={18} className={styles.alertIcon} aria-hidden="true" />
                     <span>
-                      L&apos;examen #{selectedAnalysis.id} est encore en attente
-                      de validation médicale. Veuillez d&apos;abord confirmer ou
-                      corriger le stade prédit par l&apos;IA (US20) avant de
-                      générer un rapport officiel.
+                      {t('reports.unvalidatedWarning', {
+                        id: selectedAnalysis.id,
+                      })}
                     </span>
                   </div>
                 )}
@@ -560,22 +537,24 @@ export default function ReportPrescriptionPage() {
                 {selectedAnalysis && isSelectedExamValidated && (
                   <div className={styles.examSummaryBar}>
                     <span>
-                      <strong>Stade IA :</strong> Stade{' '}
-                      {selectedAnalysis.predicted_grade} ({aiInfo?.label})
+                      <strong>{t('reports.aiStageLabel')}</strong>{' '}
+                      {t('common.stage', {
+                        grade: selectedAnalysis.predicted_grade,
+                      })}{' '}
+                      ({aiInfo?.label})
                     </span>
                     <span>·</span>
                     <span>
-                      <strong>Stade validé :</strong> Stade{' '}
-                      {selectedAnalysis.validated_grade} ({validatedInfo?.label}
-                      )
+                      <strong>{t('reports.validatedStageLabel')}</strong>{' '}
+                      {t('common.stage', {
+                        grade: selectedAnalysis.validated_grade,
+                      })}{' '}
+                      ({validatedInfo?.label})
                     </span>
                     {selectedAnalysis.notes && (
                       <>
                         <span>·</span>
-                        <span>
-                          <strong>Notes d&apos;examen :</strong>{' '}
-                          {selectedAnalysis.notes}
-                        </span>
+                        <span>{selectedAnalysis.notes}</span>
                       </>
                     )}
                   </div>
@@ -587,11 +566,11 @@ export default function ReportPrescriptionPage() {
           <form
             className={styles.panel}
             onSubmit={handleOpenPreview}
+            aria-labelledby="step2-content-heading"
             noValidate
-            aria-labelledby="step2-form-heading"
           >
-            <h2 id="step2-form-heading" className={styles.sectionTitle}>
-              2. Observations cliniques et ordonnance
+            <h2 id="step2-content-heading" className={styles.sectionTitle}>
+              {t('reports.step2Title')}
             </h2>
 
             {formError && (
@@ -603,94 +582,83 @@ export default function ReportPrescriptionPage() {
 
             <div className={styles.field}>
               <label htmlFor="diagnosis-note" className={styles.label}>
-                Observations cliniques / Conclusion médicale{' '}
-                <span className={styles.required}>*</span>
+                {t('reports.diagnosisLabel')}
               </label>
               <textarea
                 id="diagnosis-note"
                 rows={4}
                 value={diagnosisNote}
                 onChange={(e) => setDiagnosisNote(e.target.value)}
-                placeholder="Ex. Rétinopathie diabétique non proliférante sévère confirmée à l'examen du fond d'œil. Contrôle OCT maculaire recommandé..."
+                placeholder={t('reports.diagnosisPlaceholder')}
                 className={styles.textarea}
                 required
               />
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="recommendations" className={styles.label}>
-                Instructions et recommandations au patient
+              <label htmlFor="recommendations-note" className={styles.label}>
+                {t('reports.recommendationsLabel')}
               </label>
               <textarea
-                id="recommendations"
+                id="recommendations-note"
                 rows={3}
                 value={recommendations}
                 onChange={(e) => setRecommendations(e.target.value)}
-                placeholder="Ex. Consulter rapidement en cas de baisse brutale de l'acuité visuelle. Maintenir l'équilibre glycémique et tensionnel..."
+                placeholder={t('reports.recommendationsPlaceholder')}
                 className={styles.textarea}
               />
             </div>
 
-            <div className={styles.dateRow}>
-              <div className={styles.field}>
-                <label htmlFor="follow-up-date" className={styles.label}>
-                  <Calendar size={14} aria-hidden="true" /> Date de suivi
-                  recommandée (optionnel)
-                </label>
-                <input
-                  id="follow-up-date"
-                  type="date"
-                  value={followUpDate}
-                  onChange={(e) => setFollowUpDate(e.target.value)}
-                  className={styles.input}
-                />
-              </div>
+            <div className={styles.field}>
+              <label htmlFor="follow-up-date" className={styles.label}>
+                <Calendar size={14} aria-hidden="true" />
+                <span>{t('reports.followUpLabel')}</span>
+              </label>
+              <input
+                id="follow-up-date"
+                type="date"
+                value={followUpDate}
+                onChange={(e) => setFollowUpDate(e.target.value)}
+                className={styles.dateInput}
+              />
             </div>
 
             <div className={styles.itemsSection}>
               <div className={styles.itemsHeader}>
-                <div>
-                  <h3 className={styles.itemsTitle}>
-                    <Pill size={17} aria-hidden="true" />
-                    <span>Médicaments / Examens prescrits (optionnel)</span>
-                  </h3>
-                  <p className={styles.itemsHint}>
-                    Ajoutez manuellement chaque ligne d&apos;ordonnance
-                    (médicament ou examen complémentaire, posologie et durée).
-                  </p>
-                </div>
+                <h3 className={styles.subTitle}>
+                  <Pill size={16} aria-hidden="true" />
+                  <span>{t('reports.itemsTitle')}</span>
+                </h3>
                 <button
                   type="button"
-                  className={styles.addItemBtn}
+                  className={styles.secondaryBtn}
                   onClick={handleAddItem}
                 >
-                  <Plus size={16} aria-hidden="true" />
-                  <span>Ajouter une ligne</span>
+                  <Plus size={15} aria-hidden="true" />
+                  <span>{t('reports.addItem')}</span>
                 </button>
               </div>
 
               {items.length === 0 ? (
-                <p className={styles.emptyItemsNote}>
-                  Aucune ligne de prescription ajoutée (le document sera généré
-                  comme rapport médical clinique, ou cliquez sur « Ajouter une
-                  ligne » pour rédiger une ordonnance).
+                <p className={styles.emptyItemsHint}>
+                  {t('reports.noItemsHint')}
                 </p>
               ) : (
                 <ul className={styles.itemsList}>
                   {items.map((item, idx) => (
                     <li key={item.id} className={styles.itemCard}>
-                      <div className={styles.itemCardTop}>
+                      <div className={styles.itemCardHeader}>
                         <span className={styles.itemIndex}>
-                          Ligne #{idx + 1}
+                          {t('reports.itemRowTitle', { index: idx + 1 })}
                         </span>
                         <button
                           type="button"
                           className={styles.removeItemBtn}
                           onClick={() => handleRemoveItem(item.id)}
-                          aria-label={`Supprimer la ligne ${idx + 1}`}
+                          aria-label={t('reports.removeItem')}
                         >
-                          <Trash2 size={15} aria-hidden="true" />
-                          <span>Supprimer</span>
+                          <Trash2 size={14} aria-hidden="true" />
+                          <span>{t('reports.removeItem')}</span>
                         </button>
                       </div>
 
@@ -700,8 +668,7 @@ export default function ReportPrescriptionPage() {
                             htmlFor={`item-name-${item.id}`}
                             className={styles.smallLabel}
                           >
-                            Médicament ou examen prescrit{' '}
-                            <span className={styles.required}>*</span>
+                            {t('reports.itemNameLabel')}
                           </label>
                           <input
                             id={`item-name-${item.id}`}
@@ -714,7 +681,7 @@ export default function ReportPrescriptionPage() {
                                 e.target.value
                               )
                             }
-                            placeholder="Ex. Larmes artificielles / Examen OCT maculaire"
+                            placeholder={t('reports.itemNamePlaceholder')}
                             className={styles.input}
                             required
                           />
@@ -725,7 +692,7 @@ export default function ReportPrescriptionPage() {
                             htmlFor={`item-dosage-${item.id}`}
                             className={styles.smallLabel}
                           >
-                            Posologie / Dosage
+                            {t('reports.dosageLabel')}
                           </label>
                           <input
                             id={`item-dosage-${item.id}`}
@@ -738,7 +705,7 @@ export default function ReportPrescriptionPage() {
                                 e.target.value
                               )
                             }
-                            placeholder="Ex. 0,15 % / 1 goutte"
+                            placeholder={t('reports.dosagePlaceholder')}
                             className={styles.input}
                           />
                         </div>
@@ -748,7 +715,7 @@ export default function ReportPrescriptionPage() {
                             htmlFor={`item-freq-${item.id}`}
                             className={styles.smallLabel}
                           >
-                            Fréquence
+                            {t('reports.frequencyLabel')}
                           </label>
                           <input
                             id={`item-freq-${item.id}`}
@@ -761,7 +728,7 @@ export default function ReportPrescriptionPage() {
                                 e.target.value
                               )
                             }
-                            placeholder="Ex. 3 fois par jour"
+                            placeholder={t('reports.frequencyPlaceholder')}
                             className={styles.input}
                           />
                         </div>
@@ -771,7 +738,7 @@ export default function ReportPrescriptionPage() {
                             htmlFor={`item-duration-${item.id}`}
                             className={styles.smallLabel}
                           >
-                            Durée
+                            {t('reports.durationLabel')}
                           </label>
                           <input
                             id={`item-duration-${item.id}`}
@@ -784,7 +751,7 @@ export default function ReportPrescriptionPage() {
                                 e.target.value
                               )
                             }
-                            placeholder="Ex. 30 jours"
+                            placeholder={t('reports.durationPlaceholder')}
                             className={styles.input}
                           />
                         </div>
@@ -794,7 +761,7 @@ export default function ReportPrescriptionPage() {
                             htmlFor={`item-inst-${item.id}`}
                             className={styles.smallLabel}
                           >
-                            Instructions particulières
+                            {t('reports.instructionsLabel')}
                           </label>
                           <input
                             id={`item-inst-${item.id}`}
@@ -807,7 +774,7 @@ export default function ReportPrescriptionPage() {
                                 e.target.value
                               )
                             }
-                            placeholder="Ex. 1 goutte dans chaque œil matin, midi et soir"
+                            placeholder={t('reports.instructionsPlaceholder')}
                             className={styles.input}
                           />
                         </div>
@@ -825,7 +792,7 @@ export default function ReportPrescriptionPage() {
                 disabled={!isSelectedExamValidated}
               >
                 <Eye size={17} aria-hidden="true" />
-                <span>Prévisualiser avant confirmation</span>
+                <span>{t('reports.previewBtn')}</span>
               </button>
             </div>
           </form>
@@ -837,7 +804,7 @@ export default function ReportPrescriptionPage() {
         >
           <div className={`${styles.previewTopBar} ${styles.noPrint}`}>
             <h2 id="preview-heading" className={styles.sectionTitle}>
-              3. Prévisualisation et confirmation du document
+              {t('reports.step3Title')}
             </h2>
             <button
               type="button"
@@ -849,32 +816,32 @@ export default function ReportPrescriptionPage() {
               disabled={isSubmitting}
             >
               <Edit3 size={15} aria-hidden="true" />
-              <span>Modifier le formulaire</span>
+              <span>{t('reports.editFormBtn')}</span>
             </button>
           </div>
 
           <article className={styles.documentSheet}>
             <header className={styles.docHeader}>
               <div>
-                <p className={styles.docBrand}>Sweet Eyes — Dépistage Rétinien</p>
+                <p className={styles.docBrand}>{t('reports.docBrand')}</p>
                 <h3 className={styles.docTitle}>
                   {items.length > 0
-                    ? 'Rapport Médical & Ordonnance'
-                    : 'Rapport Médical de Consultation'}
+                    ? t('reports.docTitlePrescription')
+                    : t('reports.docTitleReport')}
                 </h3>
               </div>
               <div className={styles.docMetaRight}>
                 <p>
-                  Date :{' '}
+                  {t('reports.docDate')}{' '}
                   <strong>
-                    {new Intl.DateTimeFormat('fr-FR', {
+                    {new Intl.DateTimeFormat(locale, {
                       dateStyle: 'long',
                     }).format(new Date())}
                   </strong>
                 </p>
                 {savedDocument?.snapshot?.reference && (
                   <p>
-                    Référence :{' '}
+                    {t('reports.docReference')}{' '}
                     <code className={styles.docCode}>
                       {savedDocument.snapshot.reference}
                     </code>
@@ -885,13 +852,13 @@ export default function ReportPrescriptionPage() {
 
             <div className={styles.docPartiesGrid}>
               <div className={styles.docPartyBox}>
-                <h4>Médecin signataire</h4>
+                <h4>{t('reports.docSignerTitle')}</h4>
                 <p className={styles.docStrong}>{doctor?.full_name}</p>
                 <p>{doctor?.specialty}</p>
                 <p className={styles.docMuted}>{doctor?.email}</p>
               </div>
               <div className={styles.docPartyBox}>
-                <h4>Patient</h4>
+                <h4>{t('reports.docPatientTitle')}</h4>
                 <p className={styles.docStrong}>
                   {patientHistory?.patient?.full_name}
                 </p>
@@ -902,50 +869,59 @@ export default function ReportPrescriptionPage() {
                   </code>
                 </p>
                 <p className={styles.docMuted}>
-                  Examen #{selectedAnalysis?.id} du{' '}
-                  {formatDateTime(selectedAnalysis?.analyzed_at)}
+                  {t('reports.docExamMeta', {
+                    id: selectedAnalysis?.id,
+                    date: formatDateTime(selectedAnalysis?.analyzed_at, locale),
+                  })}
                 </p>
               </div>
             </div>
 
             <div className={styles.docBlock}>
-              <h4>Évaluation rétinienne</h4>
+              <h4>{t('reports.docEvalTitle')}</h4>
               <div className={styles.docEvalGrid}>
                 <div>
-                  <span className={styles.docLabel}>Prédiction IA initiale</span>
+                  <span className={styles.docLabel}>
+                    {t('reports.docAiInitial')}
+                  </span>
                   <p>
-                    Stade {selectedAnalysis?.predicted_grade} — {aiInfo?.label}
+                    {t('common.stage', {
+                      grade: selectedAnalysis?.predicted_grade,
+                    })}{' '}
+                    — {aiInfo?.label}
                   </p>
                 </div>
                 <div>
                   <span className={styles.docLabel}>
-                    Stade validé par le médecin
+                    {t('reports.docValidatedByDoctor')}
                   </span>
                   <p className={styles.docStrong}>
-                    Stade {selectedAnalysis?.validated_grade} —{' '}
-                    {validatedInfo?.label}
+                    {t('common.stage', {
+                      grade: selectedAnalysis?.validated_grade,
+                    })}{' '}
+                    — {validatedInfo?.label}
                   </p>
                 </div>
               </div>
             </div>
 
             <div className={styles.docBlock}>
-              <h4>Observations cliniques</h4>
+              <h4>{t('reports.docObsTitle')}</h4>
               <p className={styles.docParagraph}>{diagnosisNote}</p>
             </div>
 
             {items.length > 0 && (
               <div className={styles.docBlock}>
-                <h4>Ordonnance / Prescriptions</h4>
+                <h4>{t('reports.docRxTitle')}</h4>
                 <div className={styles.docTableWrap}>
                   <table className={styles.docTable}>
                     <thead>
                       <tr>
-                        <th>Médicament / Examen</th>
-                        <th>Posologie</th>
-                        <th>Fréquence</th>
-                        <th>Durée</th>
-                        <th>Instructions</th>
+                        <th>{t('reports.thItem')}</th>
+                        <th>{t('reports.thDosage')}</th>
+                        <th>{t('reports.thFrequency')}</th>
+                        <th>{t('reports.thDuration')}</th>
+                        <th>{t('reports.thInstructions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -968,20 +944,18 @@ export default function ReportPrescriptionPage() {
 
             {recommendations.trim() && (
               <div className={styles.docBlock}>
-                <h4>Recommandations et instructions au patient</h4>
+                <h4>{t('reports.docRecTitle')}</h4>
                 <p className={styles.docParagraph}>{recommendations}</p>
               </div>
             )}
 
             <div className={styles.docFooterMeta}>
               <p>
-                <strong>Date de suivi recommandée :</strong>{' '}
-                {formatDateOnly(followUpDate)}
+                <strong>{t('reports.docFollowUp')}</strong>{' '}
+                {formatDateOnly(followUpDate, locale, t('common.notSpecified'))}
               </p>
               <p className={styles.docDisclaimer}>
-                Document généré par le prototype académique Sweet Eyes à partir
-                d&apos;un examen validé par le clinicien. Aucune prescription
-                automatique n&apos;est générée par l&apos;IA.
+                {t('reports.docDisclaimer')}
               </p>
             </div>
           </article>
@@ -999,14 +973,12 @@ export default function ReportPrescriptionPage() {
                 <CheckCircle2 size={18} className={styles.alertIcon} aria-hidden="true" />
                 <span>
                   {savedDocument.snapshot?.document_type === 'prescription'
-                    ? 'Ordonnance enregistrée'
-                    : 'Rapport médical enregistré'}{' '}
-                  avec succès
-                  {savedDocument.snapshot?.reference
-                    ? ` (réf. ${savedDocument.snapshot.reference})`
-                    : ''}
-                  . Vous pouvez maintenant l&apos;imprimer ou l&apos;enregistrer
-                  en PDF.
+                    ? t('reports.savedPrescriptionSuccess', {
+                        ref: savedRefSuffix,
+                      })
+                    : t('reports.savedReportSuccess', {
+                        ref: savedRefSuffix,
+                      })}
                 </span>
               </div>
             )}
@@ -1022,11 +994,7 @@ export default function ReportPrescriptionPage() {
                   }}
                   disabled={isSubmitting}
                 />
-                <span>
-                  Je confirme avoir vérifié l&apos;identité du patient, le stade
-                  validé et rédigé personnellement ces observations et
-                  prescriptions.
-                </span>
+                <span>{t('reports.confirmCheckbox')}</span>
               </label>
             )}
 
@@ -1042,8 +1010,8 @@ export default function ReportPrescriptionPage() {
                     <FileText size={16} aria-hidden="true" />
                     <span>
                       {isSubmitting
-                        ? 'Enregistrement en cours...'
-                        : 'Confirmer et enregistrer le document'}
+                        ? t('reports.savingBtn')
+                        : t('reports.confirmSaveBtn')}
                     </span>
                   </button>
 
@@ -1056,8 +1024,8 @@ export default function ReportPrescriptionPage() {
                     <Eye size={16} aria-hidden="true" />
                     <span>
                       {isPreviewingPdf
-                        ? 'Génération du brouillon...'
-                        : 'Aperçu PDF brouillon'}
+                        ? t('reports.previewingPdfBtn')
+                        : t('reports.previewPdfBtn')}
                     </span>
                   </button>
                 </>
@@ -1071,8 +1039,8 @@ export default function ReportPrescriptionPage() {
                   <Download size={16} aria-hidden="true" />
                   <span>
                     {isDownloadingPdf
-                      ? 'Téléchargement du PDF...'
-                      : 'Télécharger le PDF officiel'}
+                      ? t('reports.downloadingPdfBtn')
+                      : t('reports.downloadOfficialPdfBtn')}
                   </span>
                 </button>
               )}
@@ -1083,7 +1051,7 @@ export default function ReportPrescriptionPage() {
                 onClick={() => window.print()}
               >
                 <Printer size={16} aria-hidden="true" />
-                <span>Imprimer la page</span>
+                <span>{t('reports.printPageBtn')}</span>
               </button>
             </div>
           </div>

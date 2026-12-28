@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import styles from './LoginPage.module.css';
 
 const DEMO_ACCOUNTS = [
@@ -48,6 +49,7 @@ export default function LoginPage() {
     login,
     clearSessionNotice,
   } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -60,8 +62,8 @@ export default function LoginPage() {
   const redirectTo = location.state?.from?.pathname || '/analyze';
 
   useEffect(() => {
-    document.title = 'Connexion médecin | Sweet Eyes';
-  }, []);
+    document.title = t('login.pageTitle');
+  }, [t]);
 
   useEffect(() => {
     if (!isInitializing && isAuthenticated) {
@@ -75,7 +77,7 @@ export default function LoginPage() {
     clearSessionNotice();
 
     if (!email.trim() || !password) {
-      setError('Veuillez renseigner votre adresse e-mail et votre mot de passe.');
+      setError(t('login.missingFields'));
       return;
     }
 
@@ -84,11 +86,7 @@ export default function LoginPage() {
       await login(email, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur inattendue est survenue lors de la connexion."
-      );
+      setError(err instanceof Error ? err.message : t('login.genericError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -107,15 +105,12 @@ export default function LoginPage() {
         <header className={styles.header}>
           <div className={styles.badge}>
             <ShieldCheck size={16} aria-hidden="true" />
-            <span>Accès sécurisé médecin</span>
+            <span>{t('login.badge')}</span>
           </div>
           <h1 id="login-heading" className={styles.title}>
-            Connexion à Sweet Eyes
+            {t('login.title')}
           </h1>
-          <p className={styles.subtitle}>
-            Authentifiez-vous pour accéder à l&apos;outil d&apos;analyse du fond
-            d&apos;œil et sécuriser l&apos;accès aux données cliniques.
-          </p>
+          <p className={styles.subtitle}>{t('login.subtitle')}</p>
         </header>
 
         {sessionNotice && !error && (
@@ -139,7 +134,7 @@ export default function LoginPage() {
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <div className={styles.field}>
             <label htmlFor="doctor-email" className={styles.label}>
-              Adresse e-mail
+              {t('login.emailLabel')}
             </label>
             <div className={styles.inputGroup}>
               <Mail
@@ -164,7 +159,7 @@ export default function LoginPage() {
 
           <div className={styles.field}>
             <label htmlFor="doctor-password" className={styles.label}>
-              Mot de passe
+              {t('login.passwordLabel')}
             </label>
             <div className={styles.inputGroup}>
               <Lock
@@ -178,7 +173,7 @@ export default function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
-                placeholder="Votre mot de passe"
+                placeholder={t('login.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isSubmitting}
@@ -190,8 +185,8 @@ export default function LoginPage() {
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={
                   showPassword
-                    ? 'Masquer le mot de passe'
-                    : 'Afficher le mot de passe'
+                    ? t('login.hidePassword')
+                    : t('login.showPassword')
                 }
                 disabled={isSubmitting}
               >
@@ -212,22 +207,20 @@ export default function LoginPage() {
             {isSubmitting ? (
               <>
                 <span className={styles.spinner} aria-hidden="true" />
-                <span>Connexion en cours...</span>
+                <span>{t('login.submitting')}</span>
               </>
             ) : (
               <>
                 <LogIn size={18} aria-hidden="true" />
-                <span>Se connecter</span>
+                <span>{t('login.submit')}</span>
               </>
             )}
           </button>
         </form>
 
-        <aside className={styles.demoBox} aria-label="Comptes de démonstration">
+        <aside className={styles.demoBox} aria-label={t('login.demoAria')}>
           <div className={styles.demoHeader}>
-            <span className={styles.demoTitle}>
-              Comptes de démonstration (cliquer pour remplir)
-            </span>
+            <span className={styles.demoTitle}>{t('login.demoTitle')}</span>
           </div>
           <div className={styles.demoAccountsGrid}>
             {DEMO_ACCOUNTS.map((account) => (

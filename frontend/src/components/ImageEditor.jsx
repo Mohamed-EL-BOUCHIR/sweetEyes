@@ -9,12 +9,8 @@ import {
   RotateCw,
   Upload,
 } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 import styles from './ImageEditor.module.css';
-
-const PADDING_OPTIONS = [
-  { id: 'black', label: 'Noir', swatchClass: styles.swatchBlack },
-  { id: 'white', label: 'Blanc', swatchClass: styles.swatchWhite },
-];
 
 export default function ImageEditor({
   imageSrc,
@@ -35,11 +31,17 @@ export default function ImageEditor({
   onResetEdits,
   onAnalyze,
 }) {
+  const { t } = useLanguage();
   const internalFileInputRef = useRef(null);
   const fileInputRef = externalFileInputRef || internalFileInputRef;
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputId = useId();
   const zoomInputId = useId();
+
+  const paddingOptions = [
+    { id: 'black', label: t('editor.paddingBlack'), swatchClass: styles.swatchBlack },
+    { id: 'white', label: t('editor.paddingWhite'), swatchClass: styles.swatchWhite },
+  ];
 
   const triggerFilePicker = () => {
     if (!isAnalyzing) {
@@ -92,10 +94,13 @@ export default function ImageEditor({
     <section className={styles.wrapper} aria-labelledby="editor-heading">
       <div className={styles.headerRow}>
         <h2 id="editor-heading" className={styles.sectionTitle}>
-          1. Préparation de l&apos;image (224 x 224)
+          {t('editor.heading')}
         </h2>
         {fileName && (
-          <span className={styles.fileMeta} aria-label="Fichier sélectionné">
+          <span
+            className={styles.fileMeta}
+            aria-label={t('editor.selectedFileAria')}
+          >
             {fileName} ({rotation}°)
           </span>
         )}
@@ -118,7 +123,9 @@ export default function ImageEditor({
             aria-hidden="true"
           />
           <div className={styles.validationErrorBody}>
-            <p className={styles.validationErrorTitle}>Fichier non accepté</p>
+            <p className={styles.validationErrorTitle}>
+              {t('editor.fileRejected')}
+            </p>
             <p className={styles.validationErrorMessage}>{fileError}</p>
           </div>
           <button
@@ -128,7 +135,7 @@ export default function ImageEditor({
             disabled={isAnalyzing}
           >
             <Upload size={14} aria-hidden="true" />
-            Choisir un autre fichier
+            {t('editor.chooseAnother')}
           </button>
         </div>
       )}
@@ -146,9 +153,9 @@ export default function ImageEditor({
             <ImagePlus size={28} />
           </span>
           <p className={styles.dropzoneText}>
-            Sélectionnez ou déposez une photographie du fond d&apos;œil (formats{' '}
-            <strong>JPEG ou PNG</strong>, 10 Mo max.) pour la recadrer en 224 x
-            224 et l&apos;analyser.
+            {t('editor.dropzoneBefore')}{' '}
+            <strong>{t('editor.dropzoneFormats')}</strong>
+            {t('editor.dropzoneAfter')}
           </p>
           <button
             type="button"
@@ -156,7 +163,7 @@ export default function ImageEditor({
             onClick={triggerFilePicker}
           >
             <Upload size={18} aria-hidden="true" />
-            Importer une image du fond d&apos;œil
+            {t('editor.importBtn')}
           </button>
         </div>
       ) : (
@@ -164,7 +171,7 @@ export default function ImageEditor({
           <div
             className={styles.stage}
             role="region"
-            aria-label="Éditeur interactif de recadrage du fond d'œil 224 par 224"
+            aria-label={t('editor.stageAria')}
             aria-busy={isAnalyzing}
           >
             <Cropper
@@ -186,7 +193,7 @@ export default function ImageEditor({
             {isAnalyzing && (
               <div className={styles.stageOverlay} role="status" aria-live="polite">
                 <span className={styles.stageSpinner} aria-hidden="true" />
-                <span>Analyse en cours...</span>
+                <span>{t('editor.analyzing')}</span>
               </div>
             )}
           </div>
@@ -194,7 +201,7 @@ export default function ImageEditor({
           <div className={styles.controlsGrid}>
             <div className={styles.controlGroup}>
               <span className={styles.controlLabel}>
-                Rotation (pas de 90°)
+                {t('editor.rotationLabel')}
               </span>
               <div className={styles.buttonRow}>
                 <button
@@ -202,7 +209,7 @@ export default function ImageEditor({
                   className={styles.toolButton}
                   onClick={rotateCounterClockwise}
                   disabled={isAnalyzing}
-                  aria-label="Pivoter de 90 degrés dans le sens antihoraire"
+                  aria-label={t('editor.rotateLeftAria')}
                 >
                   <RotateCcw size={16} aria-hidden="true" />
                   -90°
@@ -212,7 +219,7 @@ export default function ImageEditor({
                   className={styles.toolButton}
                   onClick={rotateClockwise}
                   disabled={isAnalyzing}
-                  aria-label="Pivoter de 90 degrés dans le sens horaire"
+                  aria-label={t('editor.rotateRightAria')}
                 >
                   <RotateCw size={16} aria-hidden="true" />
                   +90°
@@ -222,14 +229,14 @@ export default function ImageEditor({
 
             <div className={styles.controlGroup}>
               <span className={styles.controlLabel}>
-                Couleur de marge (padding)
+                {t('editor.paddingLabel')}
               </span>
               <div
                 className={styles.buttonRow}
                 role="group"
-                aria-label="Couleur de marge"
+                aria-label={t('editor.paddingAria')}
               >
-                {PADDING_OPTIONS.map((opt) => (
+                {paddingOptions.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
@@ -252,7 +259,7 @@ export default function ImageEditor({
 
             <div className={styles.controlGroup}>
               <label htmlFor={zoomInputId} className={styles.controlLabel}>
-                Zoom ({zoom.toFixed(2)}x)
+                {t('editor.zoomLabel', { zoom: zoom.toFixed(2) })}
               </label>
               <input
                 id={zoomInputId}
@@ -277,7 +284,7 @@ export default function ImageEditor({
                 disabled={isAnalyzing}
               >
                 <Upload size={16} aria-hidden="true" />
-                Changer d&apos;image
+                {t('editor.changeImage')}
               </button>
               <button
                 type="button"
@@ -286,7 +293,7 @@ export default function ImageEditor({
                 disabled={isAnalyzing}
               >
                 <RefreshCw size={16} aria-hidden="true" />
-                Réinitialiser
+                {t('editor.reset')}
               </button>
             </div>
 
@@ -299,12 +306,12 @@ export default function ImageEditor({
               {isAnalyzing ? (
                 <>
                   <span className={styles.buttonSpinner} aria-hidden="true" />
-                  <span>Analyse en cours...</span>
+                  <span>{t('editor.analyzing')}</span>
                 </>
               ) : (
                 <>
                   <Microscope size={18} aria-hidden="true" />
-                  <span>Analyser</span>
+                  <span>{t('editor.analyzeBtn')}</span>
                 </>
               )}
             </button>

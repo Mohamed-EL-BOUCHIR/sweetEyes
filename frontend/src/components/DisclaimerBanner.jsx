@@ -1,32 +1,31 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { MODEL_INFO } from '../config/api';
+import { useLanguage } from '../hooks/useLanguage';
 import styles from './DisclaimerBanner.module.css';
 
 export default function DisclaimerBanner({ showDetailsLink = true }) {
+  const { t } = useLanguage();
+
   return (
     <aside
       className={styles.banner}
-      aria-label="Avertissement prototype académique et limites cliniques"
+      aria-label={t('disclaimer.ariaLabel')}
     >
       <AlertTriangle size={20} className={styles.icon} aria-hidden="true" />
       <div className={styles.body}>
-        <p className={styles.title}>
-          Prototype académique — Avertissement clinique et limites du modèle
-        </p>
+        <p className={styles.title}>{t('disclaimer.title')}</p>
         <p className={styles.text}>
-          Sweet Eyes est un prototype académique d&apos;aide au dépistage (modèle{' '}
-          <strong>{MODEL_INFO.displayName}</strong>, {MODEL_INFO.version}) et
-          n&apos;est <strong>pas un dispositif médical de diagnostic</strong>.
-          Tout résultat est purement indicatif et doit être validé par un
-          ophtalmologue. Ce modèle n&apos;évalue pas l&apos;œdème maculaire
-          diabétique (OMD, nécessitant une OCT) et ses performances hors APTOS
-          2019 peuvent varier.
+          {t('disclaimer.bodyBefore')}{' '}
+          <strong>{MODEL_INFO.displayName}</strong>, {MODEL_INFO.version}
+          {t('disclaimer.bodyMid')}{' '}
+          <strong>{t('disclaimer.bodyStrong')}</strong>
+          {t('disclaimer.bodyAfter')}
           {showDetailsLink && (
             <>
               {' '}
               <Link to="/model" className={styles.link}>
-                Consulter la source et les limites détaillées
+                {t('disclaimer.detailsLink')}
               </Link>
             </>
           )}

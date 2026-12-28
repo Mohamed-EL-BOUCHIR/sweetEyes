@@ -19,8 +19,9 @@ import {
   UserPlus,
 } from 'lucide-react';
 import MedicalValidationPanel from '../components/MedicalValidationPanel';
-import { DR_GRADES, getGradeInfo } from '../constants/drGrades';
+import { DR_GRADES } from '../constants/drGrades';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import { getAnalysisDetail } from '../services/analysisService';
 import {
   getPatientHistory,
@@ -57,7 +58,7 @@ const SEVERITY_BADGE_CLASS = {
   critical: styles.badgeCritical,
 };
 
-function formatDateTime(isoString) {
+function formatDateTime(isoString, locale) {
   if (!isoString) {
     return '—';
   }
@@ -65,7 +66,7 @@ function formatDateTime(isoString) {
   if (Number.isNaN(date.getTime())) {
     return isoString;
   }
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -82,18 +83,17 @@ function formatPercent(value) {
 
 export default function PatientHistoryPage() {
   const { token, doctor, handleSessionExpired } = useAuth();
+  const { t, locale, getLocalizedGrade } = useLanguage();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialCinParam = searchParams.get('cin') || '';
 
-  // Search state
   const [searchCin, setSearchCin] = useState(normalizeCin(initialCinParam));
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [historyData, setHistoryData] = useState(null);
 
-  // Registration state
   const [showRegisterForm, setShowRegisterForm] = useState(false);
   const [regCin, setRegCin] = useState('');
   const [regName, setRegName] = useState('');
@@ -101,7 +101,6 @@ export default function PatientHistoryPage() {
   const [regError, setRegError] = useState('');
   const [regSuccess, setRegSuccess] = useState('');
 
-  // History filters & details state
   const [stageFilter, setStageFilter] = useState('all');
   const [validationFilter, setValidationFilter] = useState('all');
   const [expandedId, setExpandedId] = useState(null);
@@ -111,8 +110,8 @@ export default function PatientHistoryPage() {
   const [pdfErrorByAnalysisId, setPdfErrorByAnalysisId] = useState({});
 
   useEffect(() => {
-    document.title = 'Historique patients | Sweet Eyes';
-  }, []);
+    document.title = t('history.pageTitle');
+  }, [t]);
 
   const demoCinShortcuts = useMemo(() => {
     if (!doctor) {
@@ -158,15 +157,13 @@ export default function PatientHistoryPage() {
         }
         setHistoryData(null);
         setSearchError(
-          err instanceof Error
-            ? err.message
-            : "Impossible de charger l'historique du patient."
+          err instanceof Error ? err.message : t('dashboard.genericError')
         );
       } finally {
         setIsSearching(false);
       }
     },
-    [token, handleSessionExpired, navigate, setSearchParams]
+    [token, handleSessionExpired, navigate, setSearchParams, t]
   );
 
   useEffect(() => {
@@ -214,7 +211,7 @@ export default function PatientHistoryPage() {
       return;
     }
     if (!regName.trim()) {
-      setRegError('Veuillez renseigner le nom complet du patient.');
+      setRegError(t('history.missingName'));
       return;
     }
 
@@ -226,8 +223,14 @@ export default function PatientHistoryPage() {
       );
       setRegSuccess(
         created
-          ? `Patient « ${patient.full_name} » (CIN ${patient.cin}) enregistré avec succès.`
-          : `Le dossier de « ${patient.full_name} » (CIN ${patient.cin}) existait déjà et a été chargé.`
+          ? t('history.createdSuccess', {
+              name: patient.full_name,
+              cin: patient.cin,
+            })
+          : t('history.existingSuccess', {
+              name: patient.full_name,
+              cin: patient.cin,
+            })
       );
       setRegCin('');
       setRegName('');
@@ -239,9 +242,7 @@ export default function PatientHistoryPage() {
         return;
       }
       setRegError(
-        err instanceof Error
-          ? err.message
-          : "Impossible d'enregistrer ce patient."
+        err instanceof Error ? err.message : t('dashboard.genericError')
       );
     } finally {
       setIsRegistering(false);
@@ -313,9 +314,7 @@ export default function PatientHistoryPage() {
       setPdfErrorByAnalysisId((prev) => ({
         ...prev,
         [analysisId]:
-          err instanceof Error
-            ? err.message
-            : 'Impossible de télécharger ce PDF.',
+          err instanceof Error ? err.message : t('dashboard.genericError'),
       }));
     } finally {
       setDownloadingDocId((prev) => (prev === doc.id ? null : prev));
@@ -330,17 +329,13 @@ export default function PatientHistoryPage() {
             <ShieldCheck size={15} aria-hidden="true" />
             <span>
               {doctor?.role === 'admin'
-                ? 'Accès administrateur (tous les dossiers)'
-                : 'Accès sécurisé — vos dossiers patients'}
+                ? t('history.adminBadge')
+                : t('history.doctorBadge')}
             </span>
           </span>
         </div>
-        <h1 className={styles.title}>Historique des analyses par patient</h1>
-        <p className={styles.subtitle}>
-          Recherchez un dossier patient par son identifiant <strong>CIN</strong>,
-          consultez les prédictions IA séparément des validations médicales, ou
-          enregistrez un nouveau patient.
-        </p>
+        <h1 className={styles.title}>{t('history.title')}</h1>
+        <p className={styles.subtitle}>{t('history.subtitle')}</p>
       </header>
 
       <div className={styles.controlsLayout}>
@@ -351,7 +346,7 @@ export default function PatientHistoryPage() {
           <div className={styles.panelHeader}>
             <h2 id="cin-search-heading" className={styles.panelTitle}>
               <FolderSearch size={18} aria-hidden="true" />
-              <span>Rechercher un dossier par CIN</span>
+              <span>{t('history.searchTitle')}</span>
             </h2>
             <button
               type="button"
@@ -365,7 +360,9 @@ export default function PatientHistoryPage() {
             >
               <UserPlus size={15} aria-hidden="true" />
               <span>
-                {showRegisterForm ? 'Fermer le formulaire' : 'Nouveau patient'}
+                {showRegisterForm
+                  ? t('history.closeForm')
+                  : t('history.newPatient')}
               </span>
             </button>
           </div>
@@ -377,7 +374,7 @@ export default function PatientHistoryPage() {
           >
             <div className={styles.searchInputWrap}>
               <label htmlFor="cin-search-input" className="visually-hidden">
-                Identifiant CIN du patient
+                {t('history.cinAria')}
               </label>
               <Search
                 size={16}
@@ -389,7 +386,7 @@ export default function PatientHistoryPage() {
                 type="text"
                 value={searchCin}
                 onChange={(e) => setSearchCin(e.target.value.toUpperCase())}
-                placeholder="Ex. R123456780"
+                placeholder={t('history.searchPlaceholder')}
                 autoComplete="off"
                 maxLength={32}
                 disabled={isSearching}
@@ -405,12 +402,12 @@ export default function PatientHistoryPage() {
               {isSearching ? (
                 <>
                   <span className={styles.spinner} aria-hidden="true" />
-                  <span>Recherche...</span>
+                  <span>{t('history.searching')}</span>
                 </>
               ) : (
                 <>
                   <Search size={16} aria-hidden="true" />
-                  <span>Consulter le dossier</span>
+                  <span>{t('history.consultDossier')}</span>
                 </>
               )}
             </button>
@@ -419,7 +416,7 @@ export default function PatientHistoryPage() {
           {demoCinShortcuts.length > 0 && (
             <div className={styles.shortcutsRow}>
               <span className={styles.shortcutsLabel}>
-                Dossiers de test accessibles :
+                {t('history.demoShortcuts')}
               </span>
               <div className={styles.shortcutChips}>
                 {demoCinShortcuts.map((item) => (
@@ -461,12 +458,9 @@ export default function PatientHistoryPage() {
           >
             <h2 id="register-patient-heading" className={styles.panelTitle}>
               <UserPlus size={18} aria-hidden="true" />
-              <span>Enregistrer un nouveau patient</span>
+              <span>{t('history.registerTitle')}</span>
             </h2>
-            <p className={styles.panelHint}>
-              Le CIN identifie de façon unique le patient (lettres A–Z et
-              chiffres 0–9, sans espaces).
-            </p>
+            <p className={styles.panelHint}>{t('history.registerHint')}</p>
 
             {regError && (
               <div className={styles.errorBox} role="alert">
@@ -497,7 +491,7 @@ export default function PatientHistoryPage() {
             >
               <div className={styles.field}>
                 <label htmlFor="register-cin" className={styles.label}>
-                  CIN du patient
+                  {t('history.cinLabel')}
                 </label>
                 <input
                   id="register-cin"
@@ -514,14 +508,14 @@ export default function PatientHistoryPage() {
 
               <div className={styles.field}>
                 <label htmlFor="register-name" className={styles.label}>
-                  Nom complet
+                  {t('history.fullNameLabel')}
                 </label>
                 <input
                   id="register-name"
                   type="text"
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
-                  placeholder="Ex. Karim BENNANI"
+                  placeholder={t('history.fullNamePlaceholder')}
                   maxLength={200}
                   disabled={isRegistering}
                   className={styles.textInput}
@@ -537,12 +531,12 @@ export default function PatientHistoryPage() {
                 {isRegistering ? (
                   <>
                     <span className={styles.spinner} aria-hidden="true" />
-                    <span>Enregistrement...</span>
+                    <span>{t('history.registering')}</span>
                   </>
                 ) : (
                   <>
                     <UserPlus size={16} aria-hidden="true" />
-                    <span>Enregistrer le patient</span>
+                    <span>{t('history.registerSubmit')}</span>
                   </>
                 )}
               </button>
@@ -576,11 +570,18 @@ export default function PatientHistoryPage() {
                     </code>
                   </span>
                   <span>·</span>
-                  <span>Dossier #{historyData.patient.id}</span>
+                  <span>
+                    {t('analyze.dossierNumber', { id: historyData.patient.id })}
+                  </span>
                   <span>·</span>
                   <span>
-                    {historyData.total_analyses}{' '}
-                    {historyData.total_analyses > 1 ? 'analyses' : 'analyse'}
+                    {historyData.total_analyses > 1
+                      ? t('history.analysisCountMany', {
+                          count: historyData.total_analyses,
+                        })
+                      : t('history.analysisCountOne', {
+                          count: historyData.total_analyses,
+                        })}
                   </span>
                 </div>
               </div>
@@ -591,7 +592,7 @@ export default function PatientHistoryPage() {
               className={styles.secondaryLinkBtn}
             >
               <Microscope size={16} aria-hidden="true" />
-              <span>Nouvelle analyse</span>
+              <span>{t('history.newAnalysis')}</span>
             </Link>
           </div>
 
@@ -600,7 +601,7 @@ export default function PatientHistoryPage() {
               <div className={styles.filterGroup}>
                 <label htmlFor="stage-filter" className={styles.filterLabel}>
                   <Filter size={14} aria-hidden="true" />
-                  <span>Stade :</span>
+                  <span>{t('history.stageFilterLabel')}</span>
                 </label>
                 <select
                   id="stage-filter"
@@ -608,12 +609,15 @@ export default function PatientHistoryPage() {
                   onChange={(e) => setStageFilter(e.target.value)}
                   className={styles.selectInput}
                 >
-                  <option value="all">Tous les stades</option>
-                  {Object.values(DR_GRADES).map((item) => (
-                    <option key={item.grade} value={String(item.grade)}>
-                      Stade {item.grade} — {item.label}
-                    </option>
-                  ))}
+                  <option value="all">{t('history.allStages')}</option>
+                  {Object.values(DR_GRADES).map((baseItem) => {
+                    const item = getLocalizedGrade(baseItem.grade) || baseItem;
+                    return (
+                      <option key={item.grade} value={String(item.grade)}>
+                        {t('common.stage', { grade: item.grade })} — {item.label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -622,7 +626,7 @@ export default function PatientHistoryPage() {
                   htmlFor="validation-filter"
                   className={styles.filterLabel}
                 >
-                  <span>Validation :</span>
+                  <span>{t('history.validationFilterLabel')}</span>
                 </label>
                 <select
                   id="validation-filter"
@@ -630,15 +634,17 @@ export default function PatientHistoryPage() {
                   onChange={(e) => setValidationFilter(e.target.value)}
                   className={styles.selectInput}
                 >
-                  <option value="all">Toutes</option>
-                  <option value="validated">Validées par un médecin</option>
-                  <option value="pending">En attente de validation</option>
+                  <option value="all">{t('history.allValidations')}</option>
+                  <option value="validated">{t('history.validatedOnly')}</option>
+                  <option value="pending">{t('history.pendingOnly')}</option>
                 </select>
               </div>
 
               <span className={styles.filterCount}>
-                {filteredAnalyses.length} / {historyData.analyses.length}{' '}
-                affichée{filteredAnalyses.length > 1 ? 's' : ''}
+                {t('history.displayedCount', {
+                  shown: filteredAnalyses.length,
+                  total: historyData.analyses.length,
+                })}
               </span>
             </div>
           )}
@@ -646,27 +652,20 @@ export default function PatientHistoryPage() {
           {historyData.analyses.length === 0 ? (
             <div className={styles.emptyState}>
               <ClipboardList size={28} aria-hidden="true" />
-              <p className={styles.emptyTitle}>
-                Aucune analyse enregistrée pour ce patient
-              </p>
-              <p className={styles.emptyText}>
-                Ce dossier patient est prêt. Lancez une analyse rétinienne pour
-                y associer un premier examen.
-              </p>
+              <p className={styles.emptyTitle}>{t('history.emptyTitle')}</p>
+              <p className={styles.emptyText}>{t('history.emptyText')}</p>
               <Link
                 to={`/analyze?cin=${encodeURIComponent(historyData.patient.cin)}`}
                 className={styles.primaryBtn}
               >
                 <Microscope size={16} aria-hidden="true" />
-                <span>Lancer une analyse</span>
+                <span>{t('history.launchAnalysis')}</span>
               </Link>
             </div>
           ) : filteredAnalyses.length === 0 ? (
             <div className={styles.emptyState}>
               <Filter size={24} aria-hidden="true" />
-              <p className={styles.emptyTitle}>
-                Aucune analyse ne correspond aux filtres sélectionnés
-              </p>
+              <p className={styles.emptyTitle}>{t('history.noMatchTitle')}</p>
               <button
                 type="button"
                 className={styles.secondaryLinkBtn}
@@ -675,16 +674,16 @@ export default function PatientHistoryPage() {
                   setValidationFilter('all');
                 }}
               >
-                Réinitialiser les filtres
+                {t('history.resetFilters')}
               </button>
             </div>
           ) : (
             <ul className={styles.analysesList}>
               {filteredAnalyses.map((analysis) => {
-                const aiInfo = getGradeInfo(analysis.predicted_grade);
+                const aiInfo = getLocalizedGrade(analysis.predicted_grade);
                 const valInfo =
                   analysis.validated_grade !== null
-                    ? getGradeInfo(analysis.validated_grade)
+                    ? getLocalizedGrade(analysis.validated_grade)
                     : null;
                 const isCorrected =
                   analysis.validated_grade !== null &&
@@ -696,11 +695,13 @@ export default function PatientHistoryPage() {
                     <div className={styles.analysisCardHeader}>
                       <div className={styles.analysisDateGroup}>
                         <span className={styles.analysisId}>
-                          Examen #{analysis.id}
+                          {t('history.examNumber', { id: analysis.id })}
                         </span>
                         <span className={styles.analysisDate}>
                           <Calendar size={14} aria-hidden="true" />
-                          <span>{formatDateTime(analysis.analyzed_at)}</span>
+                          <span>
+                            {formatDateTime(analysis.analyzed_at, locale)}
+                          </span>
                         </span>
                       </div>
 
@@ -711,7 +712,11 @@ export default function PatientHistoryPage() {
                           onClick={() => toggleDetails(analysis.id)}
                           aria-expanded={isExpanded}
                         >
-                          <span>{isExpanded ? 'Masquer détails' : 'Détails'}</span>
+                          <span>
+                            {isExpanded
+                              ? t('history.hideDetails')
+                              : t('history.showDetails')}
+                          </span>
                           {isExpanded ? (
                             <ChevronUp size={15} aria-hidden="true" />
                           ) : (
@@ -724,7 +729,7 @@ export default function PatientHistoryPage() {
                     <div className={styles.gradesComparison}>
                       <div className={styles.gradeBox}>
                         <span className={styles.gradeBoxLabel}>
-                          Prédiction IA (originale)
+                          {t('history.aiOriginal')}
                         </span>
                         <div className={styles.gradeBoxValueRow}>
                           <span
@@ -732,18 +737,22 @@ export default function PatientHistoryPage() {
                               SEVERITY_BADGE_CLASS[aiInfo?.severity || 'none']
                             }`}
                           >
-                            Stade {analysis.predicted_grade} —{' '}
-                            {aiInfo?.label || 'Inconnu'}
+                            {t('common.stage', {
+                              grade: analysis.predicted_grade,
+                            })}{' '}
+                            — {aiInfo?.label || '?'}
                           </span>
                           <span className={styles.confidenceMeta}>
-                            Confiance : {formatPercent(analysis.confidence)}
+                            {t('history.confidence', {
+                              pct: formatPercent(analysis.confidence),
+                            })}
                           </span>
                         </div>
                       </div>
 
                       <div className={styles.gradeBox}>
                         <span className={styles.gradeBoxLabel}>
-                          Validation médicale
+                          {t('history.medicalValidation')}
                         </span>
                         {valInfo ? (
                           <div className={styles.gradeBoxValueRow}>
@@ -752,7 +761,10 @@ export default function PatientHistoryPage() {
                                 SEVERITY_BADGE_CLASS[valInfo.severity]
                               }`}
                             >
-                              Stade {analysis.validated_grade} — {valInfo.label}
+                              {t('common.stage', {
+                                grade: analysis.validated_grade,
+                              })}{' '}
+                              — {valInfo.label}
                             </span>
                             <span
                               className={
@@ -761,14 +773,16 @@ export default function PatientHistoryPage() {
                                   : styles.statusConfirmed
                               }
                             >
-                              {isCorrected ? 'Corrigé' : 'Confirmé'}
+                              {isCorrected
+                                ? t('common.corrected')
+                                : t('common.confirmed')}
                             </span>
                           </div>
                         ) : (
                           <div className={styles.gradeBoxValueRow}>
                             <span className={styles.statusPending}>
                               <Clock size={14} aria-hidden="true" />
-                              <span>En attente de validation médecin</span>
+                              <span>{t('common.pendingValidation')}</span>
                             </span>
                           </div>
                         )}
@@ -777,7 +791,8 @@ export default function PatientHistoryPage() {
 
                     {analysis.notes && (
                       <p className={styles.notesBox}>
-                        <strong>Observations :</strong> {analysis.notes}
+                        <strong>{t('history.observations')}</strong>{' '}
+                        {analysis.notes}
                       </p>
                     )}
 
@@ -785,7 +800,7 @@ export default function PatientHistoryPage() {
                       <div className={styles.detailsDrawer}>
                         <dl className={styles.detailsGrid}>
                           <div>
-                            <dt>Version du modèle IA</dt>
+                            <dt>{t('history.modelVersion')}</dt>
                             <dd>
                               <code className={styles.inlineCode}>
                                 {analysis.model_version}
@@ -793,23 +808,25 @@ export default function PatientHistoryPage() {
                             </dd>
                           </div>
                           <div>
-                            <dt>Date d&apos;analyse</dt>
-                            <dd>{formatDateTime(analysis.analyzed_at)}</dd>
-                          </div>
-                          <div>
-                            <dt>Date de validation médicale</dt>
+                            <dt>{t('history.analysisDate')}</dt>
                             <dd>
-                              {analysis.validated_at
-                                ? formatDateTime(analysis.validated_at)
-                                : 'Non encore validé'}
+                              {formatDateTime(analysis.analyzed_at, locale)}
                             </dd>
                           </div>
                           <div>
-                            <dt>Rapport / Ordonnance PDF</dt>
+                            <dt>{t('history.validationDate')}</dt>
+                            <dd>
+                              {analysis.validated_at
+                                ? formatDateTime(analysis.validated_at, locale)
+                                : t('history.notValidatedYet')}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>{t('history.pdfSection')}</dt>
                             <dd className={styles.pdfCell}>
                               {loadingDetailId === analysis.id && (
                                 <span className={styles.pdfHint}>
-                                  Chargement des documents associés...
+                                  {t('history.loadingDocs')}
                                 </span>
                               )}
 
@@ -843,8 +860,10 @@ export default function PatientHistoryPage() {
                                           />
                                           <span>
                                             {downloadingDocId === doc.id
-                                              ? 'Téléchargement...'
-                                              : `Télécharger PDF (${doc.reference})`}
+                                              ? t('history.downloading')
+                                              : t('history.downloadPdf', {
+                                                  ref: doc.reference,
+                                                })}
                                           </span>
                                         </button>
                                       </li>
@@ -870,15 +889,12 @@ export default function PatientHistoryPage() {
                                   className={styles.reportActionLink}
                                 >
                                   <FileText size={14} aria-hidden="true" />
-                                  <span>Rédiger un rapport / ordonnance</span>
+                                  <span>{t('history.writeReport')}</span>
                                 </Link>
                               ) : (
                                 <span className={styles.pdfHint}>
                                   <FileText size={14} aria-hidden="true" />
-                                  <span>
-                                    Validez d&apos;abord le stade ci-dessous
-                                    pour rédiger un rapport officiel.
-                                  </span>
+                                  <span>{t('history.validateFirstHint')}</span>
                                 </span>
                               )}
                             </dd>

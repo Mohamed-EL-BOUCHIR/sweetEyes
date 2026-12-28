@@ -10,8 +10,9 @@ import {
   Lock,
   RotateCcw,
 } from 'lucide-react';
-import { DR_GRADES, getGradeInfo } from '../constants/drGrades';
+import { DR_GRADES } from '../constants/drGrades';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import { validateAnalysisGrade } from '../services/analysisService';
 import styles from './MedicalValidationPanel.module.css';
 
@@ -23,7 +24,7 @@ const SEVERITY_BADGE_CLASS = {
   critical: styles.badgeCritical,
 };
 
-function formatDateTime(isoString) {
+function formatDateTime(isoString, locale) {
   if (!isoString) {
     return '—';
   }
@@ -31,19 +32,12 @@ function formatDateTime(isoString) {
   if (Number.isNaN(date.getTime())) {
     return isoString;
   }
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
 }
 
-/**
- * Panneau réutilisable de validation médicale du stade IA (SCRUM-71 / US20).
- * - Affiche toujours le stade IA original séparément du stade validé.
- * - Gère explicitement le stade 0 (valide) vs null (non validé).
- * - Omet `notes` si non modifié (préserve l'existant), envoie `null` si effacé.
- * - Attend HTTP 200 avant d'afficher l'examen comme validé.
- */
 export default function MedicalValidationPanel({
   analysis,
   patientCin = '',
@@ -51,6 +45,7 @@ export default function MedicalValidationPanel({
   compact = false,
 }) {
   const { token, doctor, handleSessionExpired } = useAuth();
+  const { t, locale, getLocalizedGrade } = useLanguage();
   const navigate = useNavigate();
 
   const isAlreadyValidated =
@@ -95,9 +90,9 @@ export default function MedicalValidationPanel({
     return null;
   }
 
-  const aiInfo = getGradeInfo(analysis.predicted_grade);
+  const aiInfo = getLocalizedGrade(analysis.predicted_grade);
   const validatedInfo = isAlreadyValidated
-    ? getGradeInfo(analysis.validated_grade)
+    ? getLocalizedGrade(analysis.validated_grade)
     : null;
   const isCorrected =
     isAlreadyValidated && analysis.validated_grade !== analysis.predicted_grade;
@@ -127,9 +122,7 @@ export default function MedicalValidationPanel({
 
     const numericGrade = Number(selectedGrade);
     if (!Number.isInteger(numericGrade) || numericGrade < 0 || numericGrade > 4) {
-      setErrorMessage(
-        'Veuillez choisir un stade médical valide compris entre 0 et 4.'
-      );
+      setErrorMessage(t('validation.invalidGrade'));
       return;
     }
 
@@ -157,8 +150,14 @@ export default function MedicalValidationPanel({
       setClearNotesRequested(false);
       setSuccessMessage(
         updatedAnalysis.validated_grade === updatedAnalysis.predicted_grade
-          ? `Stade ${updatedAnalysis.validated_grade} confirmé médicalement (Examen #${updatedAnalysis.id}).`
-          : `Stade corrigé médicalement au Stade ${updatedAnalysis.validated_grade} (prédiction IA initiale conservée : Stade ${updatedAnalysis.predicted_grade}).`
+          ? t('validation.confirmSuccess', {
+              grade: updatedAnalysis.validated_grade,
+              id: updatedAnalysis.id,
+            })
+          : t('validation.correctSuccess', {
+              validated: updatedAnalysis.validated_grade,
+              predicted: updatedAnalysis.predicted_grade,
+            })
       );
       onValidated?.(updatedAnalysis);
     } catch (err) {
@@ -171,9 +170,7 @@ export default function MedicalValidationPanel({
         setIsLockedByPrescription(true);
       }
       setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de valider médicalement cet examen.'
+        err instanceof Error ? err.message : t('validation.genericError')
       );
     } finally {
       setIsSubmitting(false);
@@ -188,32 +185,36 @@ export default function MedicalValidationPanel({
       <div className={styles.header}>
         <div className={styles.titleRow}>
           <ClipboardCheck size={18} className={styles.titleIcon} aria-hidden="true" />
-          <h3
-            id={`validation-heading-${analysis.id}`}
-            className={styles.title}
-          >
-            Validation médicale du stade (US20)
+          <h3 id={`validation-heading-${analysis.id}`} className={styles.title}>
+            {t('validation.title')}
           </h3>
         </div>
-        <span className={styles.examChip}>Examen #{analysis.id}</span>
+        <span className={styles.examChip}>
+          {t('validation.examChip', { id: analysis.id })}
+        </span>
       </div>
 
       <div className={styles.comparisonGrid}>
         <div className={styles.gradeCard}>
-          <span className={styles.cardLabel}>Prédiction IA (originale)</span>
+          <span className={styles.cardLabel}>
+            {t('validation.aiPredictionLabel')}
+          </span>
           <div className={styles.badgeRow}>
             <span
               className={`${styles.severityBadge} ${
                 SEVERITY_BADGE_CLASS[aiInfo?.severity || 'none']
               }`}
             >
-              Stade {analysis.predicted_grade} — {aiInfo?.label || 'Inconnu'}
+              {t('common.stage', { grade: analysis.predicted_grade })} —{' '}
+              {aiInfo?.label || '?'}
             </span>
           </div>
         </div>
 
         <div className={styles.gradeCard}>
-          <span className={styles.cardLabel}>Statut de validation médicale</span>
+          <span className={styles.cardLabel}>
+            {t('validation.validationStatusLabel')}
+          </span>
           {isAlreadyValidated && validatedInfo ? (
             <div className={styles.badgeRow}>
               <span
@@ -221,18 +222,21 @@ export default function MedicalValidationPanel({
                   SEVERITY_BADGE_CLASS[validatedInfo.severity]
                 }`}
               >
-                Stade {analysis.validated_grade} — {validatedInfo.label}
+                {t('common.stage', { grade: analysis.validated_grade })} —{' '}
+                {validatedInfo.label}
               </span>
               <span
                 className={
                   isCorrected ? styles.tagCorrected : styles.tagConfirmed
                 }
               >
-                {isCorrected ? 'Corrigé' : 'Confirmé'}
+                {isCorrected ? t('common.corrected') : t('common.confirmed')}
               </span>
               {analysis.validated_at && (
                 <span className={styles.validatedDate}>
-                  le {formatDateTime(analysis.validated_at)}
+                  {t('validation.validatedOn', {
+                    date: formatDateTime(analysis.validated_at, locale),
+                  })}
                 </span>
               )}
             </div>
@@ -240,7 +244,7 @@ export default function MedicalValidationPanel({
             <div className={styles.badgeRow}>
               <span className={styles.tagPending}>
                 <Clock size={14} aria-hidden="true" />
-                <span>En attente de validation médecin</span>
+                <span>{t('common.pendingValidation')}</span>
               </span>
             </div>
           )}
@@ -250,19 +254,12 @@ export default function MedicalValidationPanel({
       {!canDoctorValidate ? (
         <div className={styles.infoBox} role="status">
           <Info size={16} className={styles.alertIcon} aria-hidden="true" />
-          <span>
-            Connecté avec un compte administrateur : seul le médecin
-            propriétaire de l&apos;examen (rôle <code>doctor</code>) peut
-            confirmer ou corriger le stade prédit.
-          </span>
+          <span>{t('validation.adminNotice')}</span>
         </div>
       ) : isLockedByPrescription ? (
         <div className={styles.warningBox} role="alert">
           <Lock size={16} className={styles.alertIcon} aria-hidden="true" />
-          <span>
-            {errorMessage ||
-              "Cet examen est déjà associé à une ordonnance et sa validation médicale est verrouillée."}
-          </span>
+          <span>{errorMessage || t('validation.lockedFallback')}</span>
         </div>
       ) : (
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -271,14 +268,15 @@ export default function MedicalValidationPanel({
               id={`validated-grade-label-${analysis.id}`}
               className={styles.label}
             >
-              Stade retenu par le médecin (0 à 4)
+              {t('validation.gradeLabel')}
             </span>
             <div
               className={styles.gradeChoices}
               role="radiogroup"
               aria-labelledby={`validated-grade-label-${analysis.id}`}
             >
-              {Object.values(DR_GRADES).map((item) => {
+              {Object.values(DR_GRADES).map((baseItem) => {
+                const item = getLocalizedGrade(baseItem.grade) || baseItem;
                 const isSelected = selectedGrade === item.grade;
                 const isAiPick = analysis.predicted_grade === item.grade;
                 return (
@@ -298,8 +296,12 @@ export default function MedicalValidationPanel({
                     disabled={isSubmitting}
                   >
                     <span className={styles.gradeOptionTop}>
-                      <strong>Stade {item.grade}</strong>
-                      {isAiPick && <span className={styles.aiMiniTag}>IA</span>}
+                      <strong>{t('common.stage', { grade: item.grade })}</strong>
+                      {isAiPick && (
+                        <span className={styles.aiMiniTag}>
+                          {t('common.aiTag')}
+                        </span>
+                      )}
                     </span>
                     <span className={styles.gradeOptionLabel}>{item.label}</span>
                   </button>
@@ -314,7 +316,7 @@ export default function MedicalValidationPanel({
                 htmlFor={`validation-notes-${analysis.id}`}
                 className={styles.label}
               >
-                Observations médicales (optionnel)
+                {t('validation.notesLabel')}
               </label>
               {(notesDraft.length > 0 || analysis.notes) && (
                 <button
@@ -324,7 +326,7 @@ export default function MedicalValidationPanel({
                   disabled={isSubmitting}
                 >
                   <RotateCcw size={13} aria-hidden="true" />
-                  <span>Effacer les observations</span>
+                  <span>{t('validation.clearNotes')}</span>
                 </button>
               )}
             </div>
@@ -334,16 +336,19 @@ export default function MedicalValidationPanel({
               maxLength={2000}
               value={notesDraft}
               onChange={handleNotesChange}
-              placeholder="Ex. Hémorragies intrarétiniennes confirmées, contrôle recommandé sous 3 mois."
+              placeholder={t('validation.notesPlaceholder')}
               className={styles.textarea}
               disabled={isSubmitting}
             />
             <span className={styles.fieldHint}>
               {clearNotesRequested
-                ? 'Les observations existantes seront effacées lors de la validation.'
+                ? t('validation.clearNotesHint')
                 : !notesDirty && analysis.notes
-                  ? 'Non modifié : les observations existantes seront conservées.'
-                  : `${notesDraft.length} / 2 000 caractères`}
+                  ? t('validation.unchangedNotesHint')
+                  : t('common.charactersCount', {
+                      count: notesDraft.length,
+                      max: '2 000',
+                    })}
             </span>
           </div>
 
@@ -370,15 +375,15 @@ export default function MedicalValidationPanel({
               {isSubmitting ? (
                 <>
                   <span className={styles.spinner} aria-hidden="true" />
-                  <span>Validation en cours...</span>
+                  <span>{t('validation.submitting')}</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 size={16} aria-hidden="true" />
                   <span>
                     {willCorrectAi
-                      ? `Corriger et valider (Stade ${selectedGrade})`
-                      : `Confirmer le stade IA (Stade ${selectedGrade})`}
+                      ? t('validation.correctBtn', { grade: selectedGrade })
+                      : t('validation.confirmBtn', { grade: selectedGrade })}
                   </span>
                 </>
               )}
@@ -392,7 +397,7 @@ export default function MedicalValidationPanel({
                 className={styles.secondaryLinkBtn}
               >
                 <FileText size={15} aria-hidden="true" />
-                <span>Rédiger un rapport / ordonnance</span>
+                <span>{t('validation.writeReport')}</span>
               </Link>
             )}
           </div>

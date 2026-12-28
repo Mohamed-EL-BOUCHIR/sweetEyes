@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn, LogOut, Menu, UserCheck, X } from 'lucide-react';
+import { Globe, LogIn, LogOut, Menu, UserCheck, X } from 'lucide-react';
 import { MODEL_INFO } from '../config/api';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import styles from './Layout.module.css';
 
 export default function Layout({ children }) {
   const { doctor, isAuthenticated, isInitializing, logout } = useAuth();
+  const { lang, languages, setLang, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -38,7 +40,7 @@ export default function Layout({ children }) {
   return (
     <div className={styles.shell}>
       <a href="#main-content" className="skip-link visually-hidden">
-        Aller au contenu principal
+        {t('nav.skipToMain')}
       </a>
 
       <header className={styles.header}>
@@ -64,7 +66,7 @@ export default function Layout({ children }) {
                 <path d="M20.2 20.2l1.8 1.8" />
               </svg>
             </span>
-            <span>Sweet Eyes</span>
+            <span>{t('common.brand')}</span>
           </Link>
 
           <button
@@ -73,9 +75,7 @@ export default function Layout({ children }) {
             aria-expanded={isMobileMenuOpen}
             aria-controls="primary-navigation"
             aria-label={
-              isMobileMenuOpen
-                ? 'Fermer le menu de navigation'
-                : 'Ouvrir le menu de navigation'
+              isMobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')
             }
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           >
@@ -88,7 +88,7 @@ export default function Layout({ children }) {
 
           <nav
             id="primary-navigation"
-            aria-label="Navigation principale"
+            aria-label={t('nav.mainNavLabel')}
             className={`${styles.nav} ${
               isMobileMenuOpen ? styles.navOpen : ''
             }`}
@@ -102,7 +102,7 @@ export default function Layout({ children }) {
                     `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                   }
                 >
-                  Présentation
+                  {t('nav.home')}
                 </NavLink>
               </li>
               <li>
@@ -112,21 +112,21 @@ export default function Layout({ children }) {
                     `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                   }
                 >
-                  Modèle &amp; Limites
+                  {t('nav.model')}
                 </NavLink>
               </li>
-              {doctor?.role === 'doctor' && (
+              {!isInitializing && isAuthenticated && doctor?.role === 'doctor' && (
                 <li>
-                <NavLink
-                  to="/dashboard"
-                  className={({ isActive }) =>
-                    `${styles.navLink} ${
-                      isActive ? styles.navLinkActive : ''
-                    }`
-                  }
-                >
-                  Tableau de bord
-                </NavLink>
+                  <NavLink
+                    to="/dashboard"
+                    className={({ isActive }) =>
+                      `${styles.navLink} ${
+                        isActive ? styles.navLinkActive : ''
+                      }`
+                    }
+                  >
+                    {t('nav.dashboard')}
+                  </NavLink>
                 </li>
               )}
               {!isInitializing && isAuthenticated && (
@@ -138,7 +138,7 @@ export default function Layout({ children }) {
                         `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                       }
                     >
-                      Analyser une image
+                      {t('nav.analyze')}
                     </NavLink>
                   </li>
                   <li>
@@ -148,7 +148,7 @@ export default function Layout({ children }) {
                         `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                       }
                     >
-                      Historique patients
+                      {t('nav.history')}
                     </NavLink>
                   </li>
                   <li>
@@ -158,7 +158,7 @@ export default function Layout({ children }) {
                         `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                       }
                     >
-                      Rapport &amp; Ordonnance
+                      {t('nav.reports')}
                     </NavLink>
                   </li>
                   <li className={styles.doctorPill} title={doctor?.email || ''}>
@@ -174,7 +174,7 @@ export default function Layout({ children }) {
                       className={styles.logoutButton}
                     >
                       <LogOut size={15} aria-hidden="true" />
-                      <span>Déconnexion</span>
+                      <span>{t('nav.logout')}</span>
                     </button>
                   </li>
                 </>
@@ -188,10 +188,37 @@ export default function Layout({ children }) {
                     }
                   >
                     <LogIn size={15} aria-hidden="true" />
-                    <span>Connexion</span>
+                    <span>{t('nav.login')}</span>
                   </NavLink>
                 </li>
               )}
+              <li className={styles.langItem}>
+                <div
+                  className={styles.langSwitcher}
+                  role="group"
+                  aria-label={t('nav.languageLabel')}
+                >
+                  <Globe
+                    size={14}
+                    className={styles.langIcon}
+                    aria-hidden="true"
+                  />
+                  {languages.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => setLang(item.code)}
+                      aria-pressed={lang === item.code}
+                      title={item.nativeName}
+                      className={`${styles.langBtn} ${
+                        lang === item.code ? styles.langBtnActive : ''
+                      }`}
+                    >
+                      {item.shortLabel}
+                    </button>
+                  ))}
+                </div>
+              </li>
             </ul>
           </nav>
         </div>
@@ -203,11 +230,12 @@ export default function Layout({ children }) {
 
       <footer className={styles.footer}>
         <span>
-          Sweet Eyes | {MODEL_INFO.name} ({MODEL_INFO.outputClasses})
+          {t('footer.modelSummary', {
+            name: MODEL_INFO.name,
+            classes: MODEL_INFO.outputClasses,
+          })}
         </span>
-        <span>
-          Assistant de triage rétinien. Ne remplace pas un diagnostic clinique.
-        </span>
+        <span>{t('footer.disclaimer')}</span>
       </footer>
     </div>
   );

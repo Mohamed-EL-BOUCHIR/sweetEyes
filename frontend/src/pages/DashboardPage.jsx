@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-
 import {
   BarChart3,
   CheckCircle2,
@@ -9,19 +8,10 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react';
-
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import { getDashboardStats } from '../services/dashboardService';
-
 import styles from './DashboardPage.module.css';
-
-const GRADE_LABELS = [
-  'Absence de RD',
-  'RDNP légère',
-  'RDNP modérée',
-  'RDNP sévère',
-  'RD proliférante',
-];
 
 const GRADE_COLORS = [
   '#16a34a',
@@ -31,30 +21,32 @@ const GRADE_COLORS = [
   '#dc2626',
 ];
 
-function StatCard({ label, value, icon: Icon, color }) {
+function StatCard({ label, value, icon, color, locale }) {
   return (
     <article className={styles.statCard}>
-      <div
-        className={styles.statIcon}
-        style={{ color }}
-      >
-        <Icon size={23} aria-hidden="true" />
+      <div className={styles.statIcon} style={{ color }}>
+        {icon}
       </div>
 
       <span className={styles.statLabel}>{label}</span>
 
       <strong className={styles.statValue}>
-        {value.toLocaleString('fr-FR')}
+        {value.toLocaleString(locale)}
       </strong>
     </article>
   );
 }
 
 function DashboardContent({ token }) {
+  const { t, locale, getLocalizedGrade } = useLanguage();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    document.title = t('dashboard.pageTitle');
+  }, [t]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,9 +63,7 @@ function DashboardContent({ token }) {
       .catch((err) => {
         if (!controller.signal.aborted) {
           setStats(null);
-          setError(
-            err.message || 'Une erreur est survenue.'
-          );
+          setError(err.message || t('dashboard.genericError'));
         }
       })
       .finally(() => {
@@ -83,18 +73,14 @@ function DashboardContent({ token }) {
       });
 
     return () => controller.abort();
-  }, [token, refreshKey]);
+  }, [token, refreshKey, t]);
 
   return (
     <section className={styles.page}>
       <header className={styles.pageHeader}>
         <div>
-          <h1>Tableau de bord</h1>
-
-          <p>
-            Vue d'ensemble des analyses enregistrées
-            sur votre compte.
-          </p>
+          <h1>{t('dashboard.title')}</h1>
+          <p>{t('dashboard.subtitle')}</p>
         </div>
 
         <div className={styles.actions}>
@@ -105,19 +91,19 @@ function DashboardContent({ token }) {
             onClick={() => setRefreshKey((previous) => previous + 1)}
           >
             <RefreshCw size={17} aria-hidden="true" />
-            Actualiser
+            {t('dashboard.refresh')}
           </button>
 
           <Link to="/analyze" className={styles.primaryButton}>
             <Plus size={18} aria-hidden="true" />
-            Nouvelle analyse
+            {t('dashboard.newAnalysis')}
           </Link>
         </div>
       </header>
 
       {loading && (
         <div className={styles.state} role="status">
-          Chargement des statistiques...
+          {t('dashboard.loading')}
         </div>
       )}
 
@@ -131,38 +117,39 @@ function DashboardContent({ token }) {
         <>
           <div className={styles.statsGrid}>
             <StatCard
-              label="Analyses enregistrées"
+              label={t('dashboard.totalAnalyses')}
               value={stats.total_analyses}
-              icon={ClipboardList}
+              icon={<ClipboardList size={23} aria-hidden="true" />}
               color="#0f766e"
+              locale={locale}
             />
 
             <StatCard
-              label="Analyses validées"
+              label={t('dashboard.validatedAnalyses')}
               value={stats.validated_analyses}
-              icon={CheckCircle2}
+              icon={<CheckCircle2 size={23} aria-hidden="true" />}
               color="#16a34a"
+              locale={locale}
             />
 
             <StatCard
-              label="En attente de validation"
+              label={t('dashboard.pendingAnalyses')}
               value={stats.pending_analyses}
-              icon={Clock3}
+              icon={<Clock3 size={23} aria-hidden="true" />}
               color="#d97706"
+              locale={locale}
             />
           </div>
 
           <section className={styles.chartCard}>
             <div className={styles.chartHeader}>
               <BarChart3 size={23} aria-hidden="true" />
-              <h2>Distribution des stades prédits</h2>
+              <h2>{t('dashboard.chartTitle')}</h2>
             </div>
 
             {stats.total_analyses === 0 && (
               <div className={styles.emptyState}>
-                Aucune analyse enregistrée pour le moment.
-                Lancez une première analyse pour consulter
-                vos statistiques.
+                {t('dashboard.emptyState')}
               </div>
             )}
 
@@ -172,18 +159,16 @@ function DashboardContent({ token }) {
                   stats.total_analyses > 0
                     ? (count / stats.total_analyses) * 100
                     : 0;
+                const gradeInfo = getLocalizedGrade(grade);
 
                 return (
                   <li key={grade} className={styles.chartRow}>
                     <div className={styles.gradeLabel}>
-                      <strong>Stade {grade}</strong>
-                      <span>{GRADE_LABELS[grade]}</span>
+                      <strong>{t('common.stage', { grade })}</strong>
+                      <span>{gradeInfo?.shortLabel || gradeInfo?.label}</span>
                     </div>
 
-                    <div
-                      className={styles.barTrack}
-                      aria-hidden="true"
-                    >
+                    <div className={styles.barTrack} aria-hidden="true">
                       <div
                         className={styles.barFill}
                         style={{
@@ -204,10 +189,7 @@ function DashboardContent({ token }) {
           </section>
 
           <aside className={styles.disclaimer}>
-            Ces statistiques représentent les résultats
-            des prédictions du modèle IA pour les analyses
-            enregistrées sur votre compte. Elles ne
-            constituent pas une mesure de prévalence médicale.
+            {t('dashboard.disclaimer')}
           </aside>
         </>
       )}
@@ -217,19 +199,15 @@ function DashboardContent({ token }) {
 
 export default function DashboardPage() {
   const { doctor, token } = useAuth();
+  const { t } = useLanguage();
 
   if (doctor?.role !== 'doctor') {
     return (
       <div className={styles.state} role="alert">
-        Ce tableau de bord est réservé aux médecins.
+        {t('dashboard.doctorsOnly')}
       </div>
     );
   }
 
-  return (
-    <DashboardContent
-      key={doctor.id}
-      token={token}
-    />
-  );
+  return <DashboardContent key={doctor.id} token={token} />;
 }
