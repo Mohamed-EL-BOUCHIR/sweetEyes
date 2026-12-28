@@ -3,17 +3,121 @@ from fastapi import HTTPException
 from app.db.database import db_session, utc_now_iso
 from app.schemas.auth import DoctorProfile
 from app.schemas.patient import (
+    PatientCreate,
+    PatientDirectoryItem,
     PatientResponse,
     AnalysisHistoryItem,
     PatientHistoryResponse,
 )
 
-from app.schemas.patient import (
-    PatientCreate,
-    PatientResponse,
-    AnalysisHistoryItem,
-    PatientHistoryResponse,
-)
+
+def list_patients(
+    current_doctor: DoctorProfile
+) -> list[PatientDirectoryItem]:
+
+    if current_doctor.role not in {"doctor", "admin"}:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied"
+        )
+
+    with db_session() as conn:
+        if current_doctor.role == "admin":
+            rows = conn.execute(
+                """
+                SELECT
+                    p.id,
+                    p.cin,
+                    p.full_name,
+                    (
+                        SELECT COUNT(*)
+                        FROM analyses a
+                        WHERE a.patient_id = p.id
+                    ) AS total_analyses,
+                    (
+                        SELECT COUNT(*)
+                        FROM analyses a
+                        WHERE a.patient_id = p.id
+                        AND a.validated_grade IS NULL
+                    ) AS pending_analyses,
+                    (
+                        SELECT COUNT(*)
+                        FROM prescriptions pr
+                        WHERE pr.patient_id = p.id
+                    ) AS total_documents,
+                    COALESCE(
+                        (
+                            SELECT MAX(a.analyzed_at)
+                            FROM analyses a
+                            WHERE a.patient_id = p.id
+                        ),
+                        p.updated_at,
+                        p.created_at
+                    ) AS last_activity_at
+                FROM patients p
+                ORDER BY last_activity_at DESC, p.id DESC
+                """
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT
+                    p.id,
+                    p.cin,
+                    p.full_name,
+                    (
+                        SELECT COUNT(*)
+                        FROM analyses a
+                        WHERE a.patient_id = p.id
+                        AND a.doctor_id = ?
+                    ) AS total_analyses,
+                    (
+                        SELECT COUNT(*)
+                        FROM analyses a
+                        WHERE a.patient_id = p.id
+                        AND a.doctor_id = ?
+                        AND a.validated_grade IS NULL
+                    ) AS pending_analyses,
+                    (
+                        SELECT COUNT(*)
+                        FROM prescriptions pr
+                        WHERE pr.patient_id = p.id
+                        AND pr.doctor_id = ?
+                    ) AS total_documents,
+                    COALESCE(
+                        (
+                            SELECT MAX(a.analyzed_at)
+                            FROM analyses a
+                            WHERE a.patient_id = p.id
+                            AND a.doctor_id = ?
+                        ),
+                        p.updated_at,
+                        p.created_at
+                    ) AS last_activity_at
+                FROM patients p
+                WHERE p.created_by_doctor_id = ?
+                OR EXISTS (
+                    SELECT 1
+                    FROM analyses a
+                    WHERE a.patient_id = p.id
+                    AND a.doctor_id = ?
+                )
+                ORDER BY last_activity_at DESC, p.id DESC
+                """,
+                (
+                    current_doctor.id,
+                    current_doctor.id,
+                    current_doctor.id,
+                    current_doctor.id,
+                    current_doctor.id,
+                    current_doctor.id,
+                )
+            ).fetchall()
+
+        return [
+            PatientDirectoryItem(**dict(row))
+            for row in rows
+        ]
 
 
 def get_patient_history(

@@ -4,10 +4,12 @@ from app.core.dependencies import get_current_doctor
 from app.schemas.auth import DoctorProfile
 from app.schemas.patient import (
     PatientCreate,
+    PatientDirectoryItem,
     PatientResponse,
     PatientHistoryResponse
 )
 from app.services.patient_service import (
+    list_patients,
     register_patient,
     get_patient_history,
     get_patient_by_cin
@@ -18,6 +20,19 @@ router = APIRouter(
     prefix="/patients",
     tags=["Patients"]
 )
+
+
+@router.get(
+    "",
+    response_model=list[PatientDirectoryItem]
+)
+def get_patients_directory(
+    current_doctor: DoctorProfile = Depends(get_current_doctor)
+) -> list[PatientDirectoryItem]:
+
+    return list_patients(
+        current_doctor=current_doctor
+    )
 
 
 @router.get(

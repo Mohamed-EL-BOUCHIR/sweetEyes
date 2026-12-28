@@ -1,34 +1,49 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
+  ArrowRight,
   BarChart3,
-  CheckCircle2,
   ClipboardList,
-  Clock3,
+  FileText,
+  FolderSearch,
+  Microscope,
   Plus,
   RefreshCw,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { getDashboardStats } from '../services/dashboardService';
+import { listPatients } from '../services/patientService';
+import { listMedicalDocuments } from '../services/prescriptionService';
 import styles from './DashboardPage.module.css';
 
-const GRADE_COLORS = [
-  '#16a34a',
-  '#65a30d',
-  '#d97706',
-  '#ea580c',
-  '#dc2626',
+const GRADE_BAR_CLASSES = [
+  styles.barGrade0,
+  styles.barGrade1,
+  styles.barGrade2,
+  styles.barGrade3,
+  styles.barGrade4,
 ];
 
-function StatCard({ label, value, icon, color, locale }) {
+const GRADE_DOT_CLASSES = [
+  styles.dotGrade0,
+  styles.dotGrade1,
+  styles.dotGrade2,
+  styles.dotGrade3,
+  styles.dotGrade4,
+];
+
+function StatCard({ label, value, icon, locale }) {
   return (
     <article className={styles.statCard}>
-      <div className={styles.statIcon} style={{ color }}>
-        {icon}
+      <div className={styles.statTop}>
+        <span className={styles.statLabel}>{label}</span>
+        <span className={styles.statIcon} aria-hidden="true">
+          {icon}
+        </span>
       </div>
-
-      <span className={styles.statLabel}>{label}</span>
 
       <strong className={styles.statValue}>
         {value.toLocaleString(locale)}
@@ -37,9 +52,11 @@ function StatCard({ label, value, icon, color, locale }) {
   );
 }
 
-function DashboardContent({ token }) {
+function DashboardContent({ token, doctorName }) {
   const { t, locale, getLocalizedGrade } = useLanguage();
   const [stats, setStats] = useState(null);
+  const [patientCount, setPatientCount] = useState(0);
+  const [documentCount, setDocumentCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -54,10 +71,16 @@ function DashboardContent({ token }) {
     setLoading(true);
     setError('');
 
-    getDashboardStats(token, controller.signal)
-      .then((data) => {
+    Promise.all([
+      getDashboardStats(token, controller.signal),
+      listPatients(token, controller.signal).catch(() => []),
+      listMedicalDocuments(token).catch(() => []),
+    ])
+      .then(([data, patients, documents]) => {
         if (!controller.signal.aborted) {
           setStats(data);
+          setPatientCount(Array.isArray(patients) ? patients.length : 0);
+          setDocumentCount(Array.isArray(documents) ? documents.length : 0);
         }
       })
       .catch((err) => {
@@ -76,11 +99,15 @@ function DashboardContent({ token }) {
   }, [token, refreshKey, t]);
 
   return (
-    <section className={styles.page}>
+    <div className={styles.page}>
       <header className={styles.pageHeader}>
-        <div>
-          <h1>{t('dashboard.title')}</h1>
-          <p>{t('dashboard.subtitle')}</p>
+        <div className={styles.headerText}>
+          <h1 className={styles.title}>
+            {doctorName
+              ? t('dashboard.greeting', { name: doctorName })
+              : t('dashboard.title')}
+          </h1>
+          <p className={styles.subtitle}>{t('dashboard.subtitle')}</p>
         </div>
 
         <div className={styles.actions}>
@@ -90,26 +117,94 @@ function DashboardContent({ token }) {
             disabled={loading}
             onClick={() => setRefreshKey((previous) => previous + 1)}
           >
-            <RefreshCw size={17} aria-hidden="true" />
-            {t('dashboard.refresh')}
+            <RefreshCw
+              size={16}
+              className={loading ? styles.spinning : ''}
+              aria-hidden="true"
+            />
+            <span>{t('dashboard.refresh')}</span>
           </button>
 
           <Link to="/analyze" className={styles.primaryButton}>
-            <Plus size={18} aria-hidden="true" />
-            {t('dashboard.newAnalysis')}
+            <Plus size={17} aria-hidden="true" />
+            <span>{t('dashboard.newAnalysis')}</span>
           </Link>
         </div>
       </header>
 
+      <section
+        className={styles.shortcutsSection}
+        aria-labelledby="dashboard-shortcuts-heading"
+      >
+        <h2 id="dashboard-shortcuts-heading" className={styles.sectionHeading}>
+          {t('dashboard.quickActionsTitle')}
+        </h2>
+        <div className={styles.shortcutsGrid}>
+          <Link to="/analyze" className={styles.shortcutCard}>
+            <span className={styles.shortcutIcon} aria-hidden="true">
+              <Microscope size={20} />
+            </span>
+            <div className={styles.shortcutBody}>
+              <strong className={styles.shortcutTitle}>
+                {t('dashboard.actionAnalyzeTitle')}
+              </strong>
+              <span className={styles.shortcutDesc}>
+                {t('dashboard.actionAnalyzeDesc')}
+              </span>
+            </div>
+            <ArrowRight
+              size={17}
+              className={`${styles.shortcutArrow} rtl-flip`}
+              aria-hidden="true"
+            />
+          </Link>
+
+          <Link to="/history" className={styles.shortcutCard}>
+            <span className={styles.shortcutIcon} aria-hidden="true">
+              <FolderSearch size={20} />
+            </span>
+            <div className={styles.shortcutBody}>
+              <strong className={styles.shortcutTitle}>
+                {t('dashboard.actionHistoryTitle')}
+              </strong>
+              <span className={styles.shortcutDesc}>
+                {t('dashboard.actionHistoryDesc')}
+              </span>
+            </div>
+            <ArrowRight
+              size={17}
+              className={`${styles.shortcutArrow} rtl-flip`}
+              aria-hidden="true"
+            />
+          </Link>
+
+        </div>
+      </section>
+
       {loading && (
-        <div className={styles.state} role="status">
-          {t('dashboard.loading')}
+        <div className={styles.skeletonWrap} role="status" aria-live="polite">
+          <span className="visually-hidden">{t('dashboard.loading')}</span>
+          <div className={styles.statsGrid} aria-hidden="true">
+            <div className={styles.skeletonCard} />
+            <div className={styles.skeletonCard} />
+            <div className={styles.skeletonCard} />
+          </div>
+          <div className={styles.skeletonChart} aria-hidden="true" />
         </div>
       )}
 
       {!loading && error && (
-        <div className={styles.error} role="alert">
-          {error}
+        <div className={styles.errorBox} role="alert">
+          <AlertCircle size={19} className={styles.errorIcon} aria-hidden="true" />
+          <span className={styles.errorText}>{error}</span>
+          <button
+            type="button"
+            className={styles.retryButton}
+            onClick={() => setRefreshKey((previous) => previous + 1)}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>{t('dashboard.retry')}</span>
+          </button>
         </div>
       )}
 
@@ -119,37 +214,41 @@ function DashboardContent({ token }) {
             <StatCard
               label={t('dashboard.totalAnalyses')}
               value={stats.total_analyses}
-              icon={<ClipboardList size={23} aria-hidden="true" />}
-              color="#0f766e"
+              icon={<ClipboardList size={18} aria-hidden="true" />}
               locale={locale}
             />
 
             <StatCard
-              label={t('dashboard.validatedAnalyses')}
-              value={stats.validated_analyses}
-              icon={<CheckCircle2 size={23} aria-hidden="true" />}
-              color="#16a34a"
+              label={t('dashboard.totalPatients')}
+              value={patientCount}
+              icon={<Users size={18} aria-hidden="true" />}
               locale={locale}
             />
 
             <StatCard
-              label={t('dashboard.pendingAnalyses')}
-              value={stats.pending_analyses}
-              icon={<Clock3 size={23} aria-hidden="true" />}
-              color="#d97706"
+              label={t('dashboard.totalReportsRx')}
+              value={documentCount}
+              icon={<FileText size={18} aria-hidden="true" />}
               locale={locale}
             />
           </div>
 
-          <section className={styles.chartCard}>
+          <section
+            className={styles.chartCard}
+            aria-labelledby="grade-distribution-heading"
+          >
             <div className={styles.chartHeader}>
-              <BarChart3 size={23} aria-hidden="true" />
-              <h2>{t('dashboard.chartTitle')}</h2>
+              <BarChart3 size={20} aria-hidden="true" />
+              <h2 id="grade-distribution-heading">{t('dashboard.chartTitle')}</h2>
             </div>
 
             {stats.total_analyses === 0 && (
               <div className={styles.emptyState}>
-                {t('dashboard.emptyState')}
+                <p>{t('dashboard.emptyState')}</p>
+                <Link to="/analyze" className={styles.primaryButton}>
+                  <Microscope size={16} aria-hidden="true" />
+                  <span>{t('dashboard.ctaFirstAnalysis')}</span>
+                </Link>
               </div>
             )}
 
@@ -164,22 +263,40 @@ function DashboardContent({ token }) {
                 return (
                   <li key={grade} className={styles.chartRow}>
                     <div className={styles.gradeLabel}>
-                      <strong>{t('common.stage', { grade })}</strong>
-                      <span>{gradeInfo?.shortLabel || gradeInfo?.label}</span>
+                      <span className={styles.gradeStageRow}>
+                        <span
+                          className={`${styles.gradeDot} ${
+                            GRADE_DOT_CLASSES[grade] || ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <strong>{t('common.stage', { grade })}</strong>
+                      </span>
+                      <span className={styles.gradeSubLabel}>
+                        {gradeInfo?.shortLabel || gradeInfo?.label}
+                      </span>
                     </div>
 
-                    <div className={styles.barTrack} aria-hidden="true">
+                    <div
+                      className={styles.barTrack}
+                      role="progressbar"
+                      aria-label={`${t('common.stage', { grade })} (${
+                        gradeInfo?.label || ''
+                      })`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(percentage)}
+                    >
                       <div
-                        className={styles.barFill}
-                        style={{
-                          width: `${percentage}%`,
-                          backgroundColor: GRADE_COLORS[grade],
-                        }}
+                        className={`${styles.barFill} ${
+                          GRADE_BAR_CLASSES[grade] || ''
+                        }`}
+                        style={{ inlineSize: `${percentage}%` }}
                       />
                     </div>
 
                     <div className={styles.chartValue}>
-                      <strong>{count}</strong>
+                      <strong>{count.toLocaleString(locale)}</strong>
                       <span>{percentage.toFixed(1)} %</span>
                     </div>
                   </li>
@@ -193,7 +310,7 @@ function DashboardContent({ token }) {
           </aside>
         </>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -203,11 +320,18 @@ export default function DashboardPage() {
 
   if (doctor?.role !== 'doctor') {
     return (
-      <div className={styles.state} role="alert">
-        {t('dashboard.doctorsOnly')}
+      <div className={styles.restrictedBox} role="alert">
+        <AlertCircle size={18} aria-hidden="true" />
+        <span>{t('dashboard.doctorsOnly')}</span>
       </div>
     );
   }
 
-  return <DashboardContent key={doctor.id} token={token} />;
+  return (
+    <DashboardContent
+      key={doctor.id}
+      token={token}
+      doctorName={doctor.full_name}
+    />
+  );
 }

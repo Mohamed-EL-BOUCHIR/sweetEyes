@@ -256,7 +256,7 @@ export default function AnalysisResult({
                             aria-hidden="true"
                           />
                           <span>
-                            {t('common.stage', { grade: item.grade })} —{' '}
+                            {t('common.stage', { grade: item.grade })} ·{' '}
                             {info?.label || item.grade}
                           </span>
                           {isPredicted && (
@@ -292,15 +292,7 @@ export default function AnalysisResult({
                 })}
               </ul>
             </div>
-          ) : (
-            <p className={styles.scoresPendingNote}>
-              <Info size={15} aria-hidden="true" />
-              <span>
-                {t('result.scoresPendingBefore')}{' '}
-                <code className={styles.inlineCode}>scores</code>.
-              </span>
-            </p>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -319,11 +311,7 @@ export default function AnalysisResult({
       )}
 
       {!isLoading && !parsedError && !result && (
-        <p className={styles.placeholder}>
-          {t('result.placeholderBefore')}{' '}
-          <strong>{t('result.placeholderAction')}</strong>{' '}
-          {t('result.placeholderAfter')}
-        </p>
+        <p className={styles.placeholder}>{t('result.placeholderText')}</p>
       )}
     </section>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -18,6 +18,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import MedicalValidationPanel from '../components/MedicalValidationPanel';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import {
@@ -28,7 +29,6 @@ import {
 import {
   createMedicalDocument,
   downloadMedicalDocumentPdf,
-  previewMedicalDocumentPdf,
 } from '../services/prescriptionService';
 import styles from './ReportPrescriptionPage.module.css';
 
@@ -63,7 +63,7 @@ function createEmptyItem(id) {
 
 function formatDateTime(isoString, locale) {
   if (!isoString) {
-    return '—';
+    return '-';
   }
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
@@ -73,6 +73,25 @@ function formatDateTime(isoString, locale) {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
+}
+
+const FOLLOW_UP_PRESETS = [
+  { months: 1, labelKey: 'reports.followUpIn1Month' },
+  { months: 2, labelKey: 'reports.followUpIn2Months' },
+  { months: 3, labelKey: 'reports.followUpIn3Months' },
+];
+
+function addMonthsIsoDate(months) {
+  const date = new Date();
+  const targetDay = date.getDate();
+  date.setMonth(date.getMonth() + months);
+  if (date.getDate() < targetDay) {
+    date.setDate(0);
+  }
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 function formatDateOnly(isoDate, locale, notSpecifiedLabel) {
@@ -88,39 +107,124 @@ function formatDateOnly(isoDate, locale, notSpecifiedLabel) {
   }).format(date);
 }
 
-export default function ReportPrescriptionPage() {
+function getReportDraftKey(cin, analysisId) {
+  return `sweeteyes_report_draft_${normalizeCin(cin) || 'none'}_${analysisId || 'latest'}`;
+}
+
+function readReportDraft(key) {
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeReportDraft(key, draft) {
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify(draft));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export default function ReportPrescriptionPage({
+  embedded = false,
+  patientCin = '',
+  analysisId = '',
+  onDocumentSaved,
+}) {
   const { token, doctor, handleSessionExpired } = useAuth();
   const { t, locale, getLocalizedGrade } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const nextItemIdRef = useRef(1);
 
-  const initialCinParam = searchParams.get('cin') || '';
-  const initialAnalysisIdParam = searchParams.get('analysisId') || '';
+  const initialCinParam = patientCin || searchParams.get('cin') || '';
+  const initialAnalysisIdParam = analysisId || searchParams.get('analysisId') || '';
+  const hasPatientContext = embedded || Boolean(initialCinParam);
+  const draftKey = getReportDraftKey(initialCinParam, initialAnalysisIdParam);
+  const initialDraftRef = useRef(undefined);
+  if (initialDraftRef.current === undefined) {
+    initialDraftRef.current = readReportDraft(draftKey);
+  }
+  const initialDraft = initialDraftRef.current;
+
+  const nextItemIdRef = useRef(
+    Array.isArray(initialDraft?.items) && initialDraft.items.length > 0
+      ? Math.max(...initialDraft.items.map((item) => Number(item.id) || 0)) + 1
+      : 1
+  );
 
   const [cinInput, setCinInput] = useState(normalizeCin(initialCinParam));
   const [isLoadingPatient, setIsLoadingPatient] = useState(false);
   const [patientError, setPatientError] = useState('');
   const [patientHistory, setPatientHistory] = useState(null);
-  const [selectedAnalysisId, setSelectedAnalysisId] = useState('');
+  const [selectedAnalysisId, setSelectedAnalysisId] = useState(
+    () => initialDraft?.selectedAnalysisId || ''
+  );
 
-  const [diagnosisNote, setDiagnosisNote] = useState('');
-  const [recommendations, setRecommendations] = useState('');
-  const [followUpDate, setFollowUpDate] = useState('');
-  const [items, setItems] = useState([]);
+  const [diagnosisNote, setDiagnosisNote] = useState(
+    () => initialDraft?.diagnosisNote || ''
+  );
+  const [recommendations, setRecommendations] = useState(
+    () => initialDraft?.recommendations || ''
+  );
+  const [followUpDate, setFollowUpDate] = useState(
+    () => initialDraft?.followUpDate || ''
+  );
+  const [items, setItems] = useState(
+    () => (Array.isArray(initialDraft?.items) ? initialDraft.items : [])
+  );
   const [formError, setFormError] = useState('');
 
-  const [isPreviewMode, setIsPreviewMode] = useState(false);
-  const [isConfirmedCheckbox, setIsConfirmedCheckbox] = useState(false);
+  const [isPreviewMode, setIsPreviewMode] = useState(
+    () => Boolean(initialDraft?.isPreviewMode)
+  );
+  const [isConfirmedCheckbox, setIsConfirmedCheckbox] = useState(
+    () => Boolean(initialDraft?.isConfirmedCheckbox)
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPreviewingPdf, setIsPreviewingPdf] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [savedDocument, setSavedDocument] = useState(null);
+  const [savedDocument, setSavedDocument] = useState(
+    () => initialDraft?.savedDocument || null
+  );
+  const formErrorRef = useRef(null);
 
   useEffect(() => {
-    document.title = t('reports.pageTitle');
-  }, [t]);
+    writeReportDraft(draftKey, {
+      selectedAnalysisId,
+      diagnosisNote,
+      recommendations,
+      followUpDate,
+      items,
+      isPreviewMode,
+      isConfirmedCheckbox,
+      savedDocument,
+    });
+  }, [
+    draftKey,
+    selectedAnalysisId,
+    diagnosisNote,
+    recommendations,
+    followUpDate,
+    items,
+    isPreviewMode,
+    isConfirmedCheckbox,
+    savedDocument,
+  ]);
+
+  useEffect(() => {
+    if (savedDocument) {
+      onDocumentSaved?.(savedDocument);
+    }
+  }, [savedDocument, onDocumentSaved]);
+
+  useEffect(() => {
+    if (!embedded) {
+      document.title = t('reports.pageTitle');
+    }
+  }, [embedded, t]);
 
   const demoShortcuts = useMemo(() => {
     if (!doctor) {
@@ -135,7 +239,7 @@ export default function ReportPrescriptionPage() {
   }, [doctor]);
 
   const loadPatientByCin = useCallback(
-    async (rawCin, preferredAnalysisId = '') => {
+    async (rawCin, preferredAnalysisId = '', { resetDraft = true } = {}) => {
       const cinErr = validateCinFormat(rawCin);
       if (cinErr) {
         setPatientError(cinErr);
@@ -146,8 +250,10 @@ export default function ReportPrescriptionPage() {
       setCinInput(normalized);
       setPatientError('');
       setIsLoadingPatient(true);
-      setIsPreviewMode(false);
-      setSavedDocument(null);
+      if (resetDraft) {
+        setIsPreviewMode(false);
+        setSavedDocument(null);
+      }
       setSubmitError('');
 
       try {
@@ -181,7 +287,9 @@ export default function ReportPrescriptionPage() {
 
   useEffect(() => {
     if (initialCinParam && token) {
-      loadPatientByCin(initialCinParam, initialAnalysisIdParam);
+      loadPatientByCin(initialCinParam, initialAnalysisIdParam, {
+        resetDraft: false,
+      });
     }
   }, [initialAnalysisIdParam, initialCinParam, loadPatientByCin, token]);
 
@@ -198,6 +306,28 @@ export default function ReportPrescriptionPage() {
 
   const isSelectedExamValidated =
     selectedAnalysis !== null && selectedAnalysis.validated_grade !== null;
+
+  const handleInlineValidated = (updatedAnalysis) => {
+    setPatientHistory((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      return {
+        ...prev,
+        analyses: prev.analyses.map((item) =>
+          item.id === updatedAnalysis.id
+            ? {
+                ...item,
+                validated_grade: updatedAnalysis.validated_grade,
+                validated_at: updatedAnalysis.validated_at,
+                notes: updatedAnalysis.notes,
+              }
+            : item
+        ),
+      };
+    });
+    setFormError('');
+  };
 
   const handlePatientSearch = async (event) => {
     event.preventDefault();
@@ -226,24 +356,34 @@ export default function ReportPrescriptionPage() {
     setFormError('');
     setSubmitError('');
 
+    const showValidationFailure = (msg) => {
+      setFormError(msg);
+      window.setTimeout(() => {
+        formErrorRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 40);
+    };
+
     if (!patientHistory?.patient || !selectedAnalysis) {
-      setFormError(t('reports.errSelectExam'));
+      showValidationFailure(t('reports.errSelectExam'));
       return;
     }
 
     if (!isSelectedExamValidated) {
-      setFormError(t('reports.errNotValidated'));
+      showValidationFailure(t('reports.errNotValidated'));
       return;
     }
 
     if (!diagnosisNote.trim()) {
-      setFormError(t('reports.errNoDiagnosis'));
+      showValidationFailure(t('reports.errNoDiagnosis'));
       return;
     }
 
     const hasIncompleteItem = items.some((item) => !item.item_name.trim());
     if (hasIncompleteItem) {
-      setFormError(t('reports.errIncompleteItem'));
+      showValidationFailure(t('reports.errIncompleteItem'));
       return;
     }
 
@@ -267,25 +407,6 @@ export default function ReportPrescriptionPage() {
     })),
   });
 
-  const handlePreviewServerPdf = async () => {
-    setIsPreviewingPdf(true);
-    setSubmitError('');
-    try {
-      await previewMedicalDocumentPdf(buildDocumentPayload(), token);
-    } catch (err) {
-      if (err?.status === 401) {
-        handleSessionExpired();
-        navigate('/login', { replace: true });
-        return;
-      }
-      setSubmitError(
-        err instanceof Error ? err.message : t('dashboard.genericError')
-      );
-    } finally {
-      setIsPreviewingPdf(false);
-    }
-  };
-
   const handleConfirmAndGenerate = async () => {
     if (!isConfirmedCheckbox) {
       setSubmitError(t('reports.errConfirmCheckbox'));
@@ -301,6 +422,7 @@ export default function ReportPrescriptionPage() {
         token
       );
       setSavedDocument(created);
+      onDocumentSaved?.(created);
     } catch (err) {
       if (err?.status === 401) {
         handleSessionExpired();
@@ -352,39 +474,37 @@ export default function ReportPrescriptionPage() {
     ? ` (${savedDocument.snapshot.reference})`
     : '';
 
+  if (!embedded && !initialCinParam) {
+    return <Navigate to="/history" replace />;
+  }
+
   return (
     <div className={styles.page}>
-      <header className={`${styles.header} ${styles.noPrint}`}>
-        <div className={styles.headerTop}>
-          <span className={styles.badge}>
-            <FileText size={15} aria-hidden="true" />
-            <span>{t('reports.badge')}</span>
-          </span>
-          <Link
-            to={
-              patientHistory?.patient?.cin
-                ? `/history?cin=${encodeURIComponent(patientHistory.patient.cin)}`
-                : '/history'
-            }
-            className={styles.backLink}
-          >
-            <ArrowLeft size={15} aria-hidden="true" />
-            <span>{t('reports.backToHistory')}</span>
-          </Link>
-        </div>
-        <h1 className={styles.title}>{t('reports.title')}</h1>
-        <p className={styles.subtitle}>{t('reports.subtitle')}</p>
-      </header>
+      {!embedded && (
+        <header className={`${styles.header} ${styles.noPrint}`}>
+          <div className={styles.headerTop}>
+            <h1 className={styles.title}>{t('reports.title')}</h1>
+            {!hasPatientContext && (
+              <Link
+                to={
+                  patientHistory?.patient?.cin
+                    ? `/history/${encodeURIComponent(patientHistory.patient.cin)}`
+                    : '/history'
+                }
+                className={styles.backLink}
+              >
+                <ArrowLeft size={15} className="rtl-flip" aria-hidden="true" />
+                <span>{t('reports.backToHistory')}</span>
+              </Link>
+            )}
+          </div>
+        </header>
+      )}
 
-      <aside
-        className={`${styles.noAutoBanner} ${styles.noPrint}`}
-        aria-label={t('reports.noAutoTitle')}
-      >
-        <ShieldAlert size={18} className={styles.bannerIcon} aria-hidden="true" />
-        <span>
-          <strong>{t('reports.noAutoTitle')}</strong> {t('reports.noAutoBody')}
-        </span>
-      </aside>
+      <p className={`${styles.noAutoBanner} ${styles.noPrint}`}>
+        <ShieldAlert size={16} className={styles.bannerIcon} aria-hidden="true" />
+        <span>{t('reports.manualAuthorNotice')}</span>
+      </p>
 
       {!isPreviewMode ? (
         <>
@@ -396,11 +516,12 @@ export default function ReportPrescriptionPage() {
               {t('reports.step1Title')}
             </h2>
 
-            <form
-              className={styles.searchForm}
-              onSubmit={handlePatientSearch}
-              noValidate
-            >
+            {!hasPatientContext && (
+              <form
+                className={styles.searchForm}
+                onSubmit={handlePatientSearch}
+                noValidate
+              >
               <div className={styles.searchInputWrap}>
                 <label htmlFor="report-cin-input" className="visually-hidden">
                   {t('reports.cinAria')}
@@ -413,6 +534,10 @@ export default function ReportPrescriptionPage() {
                 <input
                   id="report-cin-input"
                   type="text"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
                   value={cinInput}
                   onChange={(e) => setCinInput(e.target.value.toUpperCase())}
                   placeholder={t('reports.cinPlaceholder')}
@@ -431,9 +556,10 @@ export default function ReportPrescriptionPage() {
                   ? t('common.loading')
                   : t('reports.loadDossier')}
               </button>
-            </form>
+              </form>
+            )}
 
-            {demoShortcuts.length > 0 && (
+            {!hasPatientContext && demoShortcuts.length > 0 && (
               <div className={styles.shortcutsRow}>
                 <span className={styles.shortcutsLabel}>
                   {t('reports.accessibleFiles')}
@@ -482,55 +608,40 @@ export default function ReportPrescriptionPage() {
                   </span>
                 </div>
 
-                {patientHistory.analyses.length === 0 ? (
+                {patientHistory.analyses.length === 0 && (
                   <div className={styles.warningBox} role="status">
                     <AlertTriangle size={18} className={styles.alertIcon} aria-hidden="true" />
                     <span>{t('reports.noExamWarning')}</span>
                   </div>
-                ) : (
-                  <div className={styles.field}>
-                    <label htmlFor="analysis-select" className={styles.label}>
-                      {t('reports.examSelectLabel')}
-                    </label>
-                    <select
-                      id="analysis-select"
-                      value={selectedAnalysisId}
-                      onChange={(e) => {
-                        setSelectedAnalysisId(e.target.value);
-                        setFormError('');
-                      }}
-                      className={styles.selectInput}
-                    >
-                      {patientHistory.analyses.map((analysis) => {
-                        const valStatus =
-                          analysis.validated_grade !== null
-                            ? t('reports.examValidatedShort', {
-                                grade: analysis.validated_grade,
-                              })
-                            : t('reports.examUnvalidatedShort');
-                        return (
-                          <option key={analysis.id} value={String(analysis.id)}>
-                            {t('reports.examOption', {
-                              id: analysis.id,
-                              date: formatDateTime(analysis.analyzed_at, locale),
-                              ai: analysis.predicted_grade,
-                              status: valStatus,
-                            })}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
                 )}
 
                 {selectedAnalysis && !isSelectedExamValidated && (
-                  <div className={styles.warningBox} role="alert">
-                    <AlertTriangle size={18} className={styles.alertIcon} aria-hidden="true" />
-                    <span>
-                      {t('reports.unvalidatedWarning', {
-                        id: selectedAnalysis.id,
-                      })}
-                    </span>
+                  <div className={styles.inlineValidationStack}>
+                    <div className={styles.warningBox} role="alert">
+                      <AlertTriangle
+                        size={18}
+                        className={styles.alertIcon}
+                        aria-hidden="true"
+                      />
+                      <div className={styles.warningTextStack}>
+                        <span>
+                          {t('reports.unvalidatedWarning', {
+                            id: selectedAnalysis.id,
+                          })}
+                        </span>
+                        <span className={styles.inlineValidateHint}>
+                          {t('reports.inlineValidateHint')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <MedicalValidationPanel
+                      analysis={selectedAnalysis}
+                      patientCin={patientHistory.patient.cin}
+                      hideFollowUpLink
+                      onValidated={handleInlineValidated}
+                      compact
+                    />
                   </div>
                 )}
 
@@ -569,12 +680,23 @@ export default function ReportPrescriptionPage() {
             aria-labelledby="step2-content-heading"
             noValidate
           >
-            <h2 id="step2-content-heading" className={styles.sectionTitle}>
-              {t('reports.step2Title')}
-            </h2>
+            <div className={styles.step2HeaderRow}>
+              <h2 id="step2-content-heading" className={styles.sectionTitle}>
+                {t('reports.step2Title')}
+              </h2>
+              <span className={styles.docTypePill}>
+                {items.length > 0
+                  ? t('reports.docTypeRxBadge', { count: items.length })
+                  : t('reports.docTypeReportBadge')}
+              </span>
+            </div>
 
             {formError && (
-              <div className={styles.errorBox} role="alert">
+              <div
+                ref={formErrorRef}
+                className={styles.errorBox}
+                role="alert"
+              >
                 <AlertCircle size={18} className={styles.alertIcon} aria-hidden="true" />
                 <span>{formError}</span>
               </div>
@@ -614,13 +736,33 @@ export default function ReportPrescriptionPage() {
                 <Calendar size={14} aria-hidden="true" />
                 <span>{t('reports.followUpLabel')}</span>
               </label>
-              <input
-                id="follow-up-date"
-                type="date"
-                value={followUpDate}
-                onChange={(e) => setFollowUpDate(e.target.value)}
-                className={styles.dateInput}
-              />
+              <div className={styles.followUpRow}>
+                <input
+                  id="follow-up-date"
+                  type="date"
+                  value={followUpDate}
+                  onChange={(e) => setFollowUpDate(e.target.value)}
+                  className={styles.dateInput}
+                />
+                <div className={styles.followUpPresets}>
+                  {FOLLOW_UP_PRESETS.map((preset) => {
+                    const presetDate = addMonthsIsoDate(preset.months);
+                    const isActive = followUpDate === presetDate;
+                    return (
+                      <button
+                        key={preset.months}
+                        type="button"
+                        className={`${styles.chipBtn} ${
+                          isActive ? styles.chipBtnActive : ''
+                        }`}
+                        onClick={() => setFollowUpDate(presetDate)}
+                      >
+                        {t(preset.labelKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className={styles.itemsSection}>
@@ -786,11 +928,7 @@ export default function ReportPrescriptionPage() {
             </div>
 
             <div className={styles.formFooter}>
-              <button
-                type="submit"
-                className={styles.primaryBtn}
-                disabled={!isSelectedExamValidated}
-              >
+              <button type="submit" className={styles.primaryBtn}>
                 <Eye size={17} aria-hidden="true" />
                 <span>{t('reports.previewBtn')}</span>
               </button>
@@ -806,18 +944,20 @@ export default function ReportPrescriptionPage() {
             <h2 id="preview-heading" className={styles.sectionTitle}>
               {t('reports.step3Title')}
             </h2>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={() => {
-                setIsPreviewMode(false);
-                setSubmitError('');
-              }}
-              disabled={isSubmitting}
-            >
-              <Edit3 size={15} aria-hidden="true" />
-              <span>{t('reports.editFormBtn')}</span>
-            </button>
+            {!savedDocument && (
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                onClick={() => {
+                  setIsPreviewMode(false);
+                  setSubmitError('');
+                }}
+                disabled={isSubmitting}
+              >
+                <Edit3 size={15} aria-hidden="true" />
+                <span>{t('reports.editFormBtn')}</span>
+              </button>
+            )}
           </div>
 
           <article className={styles.documentSheet}>
@@ -888,7 +1028,7 @@ export default function ReportPrescriptionPage() {
                     {t('common.stage', {
                       grade: selectedAnalysis?.predicted_grade,
                     })}{' '}
-                    — {aiInfo?.label}
+                    · {aiInfo?.label}
                   </p>
                 </div>
                 <div>
@@ -899,7 +1039,7 @@ export default function ReportPrescriptionPage() {
                     {t('common.stage', {
                       grade: selectedAnalysis?.validated_grade,
                     })}{' '}
-                    — {validatedInfo?.label}
+                    · {validatedInfo?.label}
                   </p>
                 </div>
               </div>
@@ -930,10 +1070,10 @@ export default function ReportPrescriptionPage() {
                           <td>
                             <strong>{item.item_name}</strong>
                           </td>
-                          <td>{item.dosage || '—'}</td>
-                          <td>{item.frequency || '—'}</td>
-                          <td>{item.duration || '—'}</td>
-                          <td>{item.instructions || '—'}</td>
+                          <td>{item.dosage || '-'}</td>
+                          <td>{item.frequency || '-'}</td>
+                          <td>{item.duration || '-'}</td>
+                          <td>{item.instructions || '-'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1000,59 +1140,50 @@ export default function ReportPrescriptionPage() {
 
             <div className={styles.confirmActions}>
               {!savedDocument ? (
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  onClick={handleConfirmAndGenerate}
+                  disabled={isSubmitting || !isConfirmedCheckbox}
+                  title={
+                    !isConfirmedCheckbox
+                      ? t('reports.errConfirmCheckbox')
+                      : undefined
+                  }
+                >
+                  <FileText size={16} aria-hidden="true" />
+                  <span>
+                    {isSubmitting
+                      ? t('reports.savingBtn')
+                      : t('reports.confirmSaveBtn')}
+                  </span>
+                </button>
+              ) : (
                 <>
                   <button
                     type="button"
                     className={styles.primaryBtn}
-                    onClick={handleConfirmAndGenerate}
-                    disabled={isSubmitting || isPreviewingPdf}
+                    onClick={handleDownloadOfficialPdf}
+                    disabled={isDownloadingPdf}
                   >
-                    <FileText size={16} aria-hidden="true" />
+                    <Download size={16} aria-hidden="true" />
                     <span>
-                      {isSubmitting
-                        ? t('reports.savingBtn')
-                        : t('reports.confirmSaveBtn')}
+                      {isDownloadingPdf
+                        ? t('reports.downloadingPdfBtn')
+                        : t('reports.downloadOfficialPdfBtn')}
                     </span>
                   </button>
 
                   <button
                     type="button"
                     className={styles.secondaryBtn}
-                    onClick={handlePreviewServerPdf}
-                    disabled={isSubmitting || isPreviewingPdf}
+                    onClick={() => window.print()}
                   >
-                    <Eye size={16} aria-hidden="true" />
-                    <span>
-                      {isPreviewingPdf
-                        ? t('reports.previewingPdfBtn')
-                        : t('reports.previewPdfBtn')}
-                    </span>
+                    <Printer size={16} aria-hidden="true" />
+                    <span>{t('reports.printPageBtn')}</span>
                   </button>
                 </>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.primaryBtn}
-                  onClick={handleDownloadOfficialPdf}
-                  disabled={isDownloadingPdf}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  <span>
-                    {isDownloadingPdf
-                      ? t('reports.downloadingPdfBtn')
-                      : t('reports.downloadOfficialPdfBtn')}
-                  </span>
-                </button>
               )}
-
-              <button
-                type="button"
-                className={styles.secondaryBtn}
-                onClick={() => window.print()}
-              >
-                <Printer size={16} aria-hidden="true" />
-                <span>{t('reports.printPageBtn')}</span>
-              </button>
             </div>
           </div>
         </section>

@@ -60,7 +60,7 @@
 
 .specCard {
   background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-warm);
+  box-shadow: var(--shadow-surface);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
 }
@@ -133,8 +133,8 @@
 
 .kpiCard {
   background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-warm);
-  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-surface);
+  border-radius: var(--radius-lg);
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
@@ -168,8 +168,8 @@
 
 .limitCard {
   background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-warm);
-  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-surface);
+  border-radius: var(--radius-lg);
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
@@ -216,7 +216,7 @@
   padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-md);
   background-color: var(--color-brand);
-  color: var(--color-text-inverse);
+  color: var(--color-brand-on);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.9375rem;

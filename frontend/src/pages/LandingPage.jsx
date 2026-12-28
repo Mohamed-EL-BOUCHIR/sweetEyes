@@ -1,44 +1,91 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import {
+  ArrowRight,
+  Cpu,
+  LayoutDashboard,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import DisclaimerBanner from '../components/DisclaimerBanner';
-import { MODEL_INFO } from '../config/api';
 import { DR_GRADES } from '../constants/drGrades';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import styles from './LandingPage.module.css';
 
 export default function LandingPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, doctor } = useAuth();
   const { t, getLocalizedGrade } = useLanguage();
 
   useEffect(() => {
     document.title = t('landing.pageTitle');
   }, [t]);
 
+  const steps = [
+    { num: '01', title: t('landing.step1Title'), body: t('landing.step1Body') },
+    { num: '02', title: t('landing.step2Title'), body: t('landing.step2Body') },
+    { num: '03', title: t('landing.step3Title'), body: t('landing.step3Body') },
+    { num: '04', title: t('landing.step4Title'), body: t('landing.step4Body') },
+  ];
+
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="hero-heading">
         <div className={styles.heroContent}>
-          <span className={styles.eyebrow}>{t('landing.eyebrow')}</span>
+          <div className={styles.pillRow}>
+            <span className={styles.eyebrow}>{t('landing.eyebrow')}</span>
+            {isAuthenticated && (
+              <span className={styles.sessionChip}>
+                <UserCheck size={14} aria-hidden="true" />
+                <span>
+                  {t('landing.signedInAs', {
+                    name: doctor?.full_name || doctor?.email || '',
+                  })}
+                </span>
+              </span>
+            )}
+          </div>
 
           <h1 id="hero-heading" className={styles.heroTitle}>
             {t('landing.heroTitle')}
           </h1>
 
-          <p className={styles.heroLead}>
-            {t('landing.heroLeadBefore')}{' '}
-            <strong>{MODEL_INFO.name}</strong> {t('landing.heroLeadAfter')}
-          </p>
+          <p className={styles.heroLead}>{t('landing.heroLead')}</p>
 
           <div className={styles.actions}>
             <Link
               to={isAuthenticated ? '/analyze' : '/login'}
               className={styles.ctaButton}
             >
-              {isAuthenticated ? t('landing.ctaStart') : t('landing.ctaLogin')}
-              <ArrowRight size={18} aria-hidden="true" />
+              <span>
+                {isAuthenticated ? t('landing.ctaStart') : t('landing.ctaLogin')}
+              </span>
+              <ArrowRight size={18} className="rtl-flip" aria-hidden="true" />
             </Link>
+
+            {isAuthenticated ? (
+              <Link
+                to={doctor?.role === 'doctor' ? '/dashboard' : '/history'}
+                className={styles.secondaryButton}
+              >
+                {doctor?.role === 'doctor' ? (
+                  <>
+                    <LayoutDashboard size={17} aria-hidden="true" />
+                    <span>{t('landing.ctaSecondaryDashboard')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Users size={17} aria-hidden="true" />
+                    <span>{t('landing.ctaSecondaryHistory')}</span>
+                  </>
+                )}
+              </Link>
+            ) : (
+              <Link to="/model" className={styles.secondaryButton}>
+                <Cpu size={17} aria-hidden="true" />
+                <span>{t('landing.ctaSecondaryModel')}</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -55,10 +102,11 @@ export default function LandingPage() {
                     className={`${styles.gradeDot} ${styles[`dot${item.grade}`]}`}
                     aria-hidden="true"
                   />
-                  <span className={styles.gradeNum}>S{item.grade}</span>
-                  <span>
-                    <strong>{item.label}</strong> ({item.shortLabel || item.fullTitle})
-                  </span>
+                  <span className={styles.gradeNum}>{item.grade}</span>
+                  <div className={styles.gradeText}>
+                    <strong>{item.label}</strong>
+                    <span>{item.shortLabel}</span>
+                  </div>
                 </li>
               );
             })}
@@ -66,80 +114,20 @@ export default function LandingPage() {
         </aside>
       </section>
 
-      <div className={styles.editorialGrid}>
-        <section className={styles.section} aria-labelledby="how-to-heading">
-          <h2 id="how-to-heading" className={styles.sectionTitle}>
-            {t('landing.howTitle')}
-          </h2>
-          <p className={styles.sectionIntro}>{t('landing.howIntro')}</p>
-          <ol className={styles.stepList}>
-            <li className={styles.stepItem}>
-              <span className={styles.stepIndex}>01</span>
-              <span className={styles.stepBody}>
-                <strong>{t('landing.step1Title')}</strong>{' '}
-                {t('landing.step1Body')}
-              </span>
+      <section className={styles.stepsSection} aria-labelledby="how-to-heading">
+        <h2 id="how-to-heading" className={styles.sectionTitle}>
+          {t('landing.howTitle')}
+        </h2>
+        <ol className={styles.stepsGrid}>
+          {steps.map((step) => (
+            <li key={step.num} className={styles.stepCard}>
+              <span className={styles.stepIndex}>{step.num}</span>
+              <strong className={styles.stepCardTitle}>{step.title}</strong>
+              <p className={styles.stepCardBody}>{step.body}</p>
             </li>
-            <li className={styles.stepItem}>
-              <span className={styles.stepIndex}>02</span>
-              <span className={styles.stepBody}>
-                <strong>{t('landing.step2Title')}</strong>{' '}
-                {t('landing.step2Body')}
-              </span>
-            </li>
-            <li className={styles.stepItem}>
-              <span className={styles.stepIndex}>03</span>
-              <span className={styles.stepBody}>
-                <strong>{t('landing.step3Title')}</strong>{' '}
-                {t('landing.step3Body')}
-              </span>
-            </li>
-          </ol>
-        </section>
-
-        <section className={styles.section} aria-labelledby="model-info-heading">
-          <h2 id="model-info-heading" className={styles.sectionTitle}>
-            {t('landing.specsTitle')}
-          </h2>
-          <p className={styles.sectionIntro}>
-            {t('landing.specsIntro', { recall: MODEL_INFO.metrics.grade3Recall })}
-          </p>
-          <table className={styles.specTable}>
-            <caption className="visually-hidden">
-              {t('landing.specCaption')}
-            </caption>
-            <tbody>
-              <tr>
-                <th scope="row">{t('landing.specArchitecture')}</th>
-                <td>{MODEL_INFO.architecture}</td>
-              </tr>
-              <tr>
-                <th scope="row">{t('landing.specInput')}</th>
-                <td>{MODEL_INFO.inputShape}</td>
-              </tr>
-              <tr>
-                <th scope="row">{t('landing.specTraining')}</th>
-                <td>{MODEL_INFO.training}</td>
-              </tr>
-              <tr>
-                <th scope="row">{t('landing.specDataset')}</th>
-                <td>{MODEL_INFO.dataset}</td>
-              </tr>
-              <tr>
-                <th scope="row">{t('landing.specValidation')}</th>
-                <td>
-                  {t('landing.specValidationValue', {
-                    qwk: MODEL_INFO.metrics.qwk,
-                    r0: MODEL_INFO.metrics.grade0Recall,
-                    r3: MODEL_INFO.metrics.grade3Recall,
-                    r4: MODEL_INFO.metrics.grade4Recall,
-                  })}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
+          ))}
+        </ol>
+      </section>
 
       <DisclaimerBanner />
     </div>

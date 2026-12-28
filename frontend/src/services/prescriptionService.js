@@ -23,6 +23,100 @@ async function extractDetail(response) {
 }
 
 /**
+ * Liste les rapports et ordonnances accessibles (optionnellement filtrés par CIN).
+ * Endpoint : GET /documents
+ *
+ * @param {string} token
+ * @param {{ cin?: string, signal?: AbortSignal }} [options]
+ * @returns {Promise<Array<object>>}
+ */
+export async function listMedicalDocuments(token, { cin = '', signal } = {}) {
+  let response;
+  try {
+    response = await fetch(ENDPOINTS.DOCUMENTS_LIST(cin), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
+    throw createServiceError(
+      'Impossible de joindre le serveur backend pour charger les documents.',
+      0
+    );
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw createServiceError(
+        'Votre session a expiré. Veuillez vous reconnecter.',
+        401
+      );
+    }
+    const detail = await extractDetail(response);
+    throw createServiceError(
+      detail || `Impossible de charger les documents (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  return response.json();
+}
+
+/**
+ * Récupère la vue complète d'un document médical (avec ou sans snapshot historique).
+ * Endpoint : GET /documents/detail/{id}
+ *
+ * @param {number | string} documentId
+ * @param {string} token
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<object>}
+ */
+export async function getMedicalDocumentDetailView(documentId, token, signal) {
+  let response;
+  try {
+    response = await fetch(ENDPOINTS.DOCUMENT_DETAIL_VIEW(documentId), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
+    throw createServiceError(
+      'Impossible de joindre le serveur backend pour charger ce document.',
+      0
+    );
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw createServiceError(
+        'Votre session a expiré. Veuillez vous reconnecter.',
+        401
+      );
+    }
+    if (response.status === 404) {
+      throw createServiceError('Document médical introuvable.', 404);
+    }
+    const detail = await extractDetail(response);
+    throw createServiceError(
+      detail || `Impossible de charger ce document (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  return response.json();
+}
+
+/**
  * Crée et enregistre un rapport médical ou une ordonnance via POST /documents (SCRUM-89).
  *
  * @param {object} payload

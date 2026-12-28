@@ -41,6 +41,59 @@ async function extractErrorDetail(response) {
 }
 
 /**
+ * Liste tous les patients accessibles pour le compte connecté.
+ * Endpoint : GET /patients
+ *
+ * @param {string} token
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<Array<{
+ *   id: number,
+ *   cin: string,
+ *   full_name: string,
+ *   total_analyses: number,
+ *   pending_analyses: number,
+ *   total_documents: number,
+ *   last_activity_at: string | null
+ * }>>}
+ */
+export async function listPatients(token, signal) {
+  let response;
+  try {
+    response = await fetch(ENDPOINTS.PATIENTS, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
+    throw createServiceError(
+      'Impossible de joindre le service backend pour charger les patients.',
+      0
+    );
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw createServiceError(
+        'Votre session a expiré. Veuillez vous reconnecter.',
+        401
+      );
+    }
+    const detail = await extractErrorDetail(response);
+    throw createServiceError(
+      detail || `Erreur lors du chargement des patients (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  return response.json();
+}
+
+/**
  * Récupère la fiche d'un patient autorisé et l'historique de ses analyses par CIN.
  * Endpoint : GET /patients/{cin}/analyses
  *

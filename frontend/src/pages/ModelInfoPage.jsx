@@ -94,7 +94,7 @@ export default function ModelInfoPage() {
             <div className={styles.specRow}>
               <dt>{t('model.frameworkInput')}</dt>
               <dd>
-                {MODEL_INFO.framework} — {MODEL_INFO.inputShape}
+                {MODEL_INFO.framework} · {MODEL_INFO.inputShape}
               </dd>
             </div>
             <div className={styles.specRow}>
@@ -187,7 +187,7 @@ export default function ModelInfoPage() {
       <div className={styles.ctaRow}>
         <Link to="/analyze" className={styles.ctaButton}>
           <span>{t('model.ctaAnalyze')}</span>
-          <ArrowRight size={17} aria-hidden="true" />
+          <ArrowRight size={17} className="rtl-flip" aria-hidden="true" />
         </Link>
       </div>
     </div>

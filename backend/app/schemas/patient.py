@@ -10,6 +10,16 @@ class PatientResponse(BaseModel):
     full_name: str
 
 
+class PatientDirectoryItem(BaseModel):
+    id: int
+    cin: str
+    full_name: str
+    total_analyses: int = Field(default=0, ge=0)
+    pending_analyses: int = Field(default=0, ge=0)
+    total_documents: int = Field(default=0, ge=0)
+    last_activity_at: datetime | None = None
+
+
 class AnalysisHistoryItem(BaseModel):
     id: int
     analyzed_at: datetime

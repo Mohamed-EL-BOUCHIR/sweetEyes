@@ -1,8 +1,8 @@
 .panel {
   padding: var(--space-5);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-surface);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -11,7 +11,8 @@
 .panelCompact {
   padding: var(--space-4);
   background-color: var(--color-bg-warm);
-  border-color: var(--color-border-warm);
+  border: 1px solid var(--color-border-warm);
+  box-shadow: none;
 }
 
 .header {
@@ -47,7 +48,45 @@
   background-color: var(--color-bg-subtle);
   border: 1px solid var(--color-border-warm);
   padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
+}
+
+.headerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editToggleBtn,
+.cancelEditBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-strong);
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast),
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.editToggleBtn:hover:not(:disabled),
+.cancelEditBtn:hover:not(:disabled) {
+  border-color: var(--color-brand);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-subtle);
+}
+
+.cancelEditBtn {
+  min-block-size: var(--touch-target-min);
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
 }
 
 .comparisonGrid {
@@ -127,10 +166,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-full);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
 }
 
 .tagConfirmed {
@@ -190,7 +229,7 @@
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-bg-subtle);
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
   font-family: var(--font-sans);
   cursor: pointer;
   min-block-size: var(--touch-target-min);
@@ -221,8 +260,8 @@
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
-  padding: 0.05rem 0.35rem;
-  border-radius: var(--radius-full);
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border-strong);
   color: var(--color-brand-text);
@@ -268,24 +307,41 @@
 .textarea {
   inline-size: 100%;
   padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-subtle);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background-color: var(--color-control-bg);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   font-size: 0.875rem;
   line-height: 1.5;
   resize: vertical;
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
-.textarea:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 1px;
+.textarea:focus {
+  outline: none;
+  background-color: var(--color-control-bg-focus);
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px var(--color-focus-halo);
 }
 
 .fieldHint {
   font-size: 0.75rem;
   color: var(--color-text-muted);
+}
+
+.readOnlyNotes {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
 }
 
 .errorBox,
@@ -370,20 +426,21 @@
 }
 
 .secondaryLinkBtn {
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-primary);
+  border: 1px solid var(--color-brand-border);
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand-text);
 }
 
 .secondaryLinkBtn:hover {
   border-color: var(--color-brand);
-  color: var(--color-brand-text);
+  background-color: var(--color-brand);
+  color: var(--color-brand-on);
 }
 
 .spinner {
   inline-size: 1rem;
   block-size: 1rem;
-  border: 2px solid rgb(0 0 0 / 0.25);
+  border: 2px solid rgb(255 255 255 / 0.3);
   border-block-start-color: currentColor;
   border-radius: var(--radius-full);
   animation: spin 0.75s linear infinite;

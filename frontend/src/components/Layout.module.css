@@ -6,14 +6,20 @@
 }
 
 .header {
-  padding-block-start: var(--space-4);
-  padding-inline: var(--space-4);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+  background-color: var(--color-bg-header);
+  backdrop-filter: blur(14px);
+  border-block-end: 1px solid var(--color-border-warm);
 }
 
-.headerInner {
+/* Tier 1: Logo + Utility Controls */
+.topRow {
   max-inline-size: var(--container-max);
   margin-inline: auto;
-  padding-block: var(--space-2);
+  padding-block: 0.65rem;
+  padding-inline: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -24,147 +30,294 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0.625rem;
   text-decoration: none;
   color: var(--color-text-primary);
-  font-weight: 700;
-  font-size: 1.125rem;
-  min-block-size: var(--touch-target-min);
+  min-block-size: 2.375rem;
+  flex-shrink: 0;
 }
 
-.brandIcon {
+.brandMark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  background-color: transparent;
   color: var(--color-brand);
+  transition: color var(--transition-fast);
 }
 
-.menuToggle {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: var(--touch-target-min);
-  min-block-size: var(--touch-target-min);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-surface);
+.brand:hover .brandMark {
+  color: var(--color-brand-hover);
+}
+
+.brandName {
+  font-weight: 800;
+  font-size: 1.0625rem;
+  letter-spacing: -0.025em;
   color: var(--color-text-primary);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.menuToggle:hover {
-  background-color: var(--color-bg-subtle);
-  border-color: var(--color-brand);
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-}
-
-.navList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.utilityRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.navLink {
+.themeToggle {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--touch-target-min);
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.9375rem;
-  color: var(--color-text-muted);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-warm);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-surface);
+  transition: background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
-.navLink:hover {
+.themeToggle:hover {
   background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.themeLabel {
+  line-height: 1;
+}
+
+.langSegmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-block-size: 2.25rem;
+  padding: 0.18rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-warm);
+  background-color: var(--color-bg-subtle);
+}
+
+.langBtn {
+  border: none;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  min-block-size: 1.8rem;
+  padding-inline: 0.55rem;
+  border-radius: calc(var(--radius-sm) - 3px);
+  cursor: pointer;
+  transition: background-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.langBtn:hover {
   color: var(--color-text-primary);
 }
 
-.navLinkActive {
-  background-color: var(--color-bg-subtle);
-  color: var(--color-brand-text);
-  font-weight: 600;
+.langBtnActive {
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
-.doctorPill {
+.userCluster {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: var(--touch-target-min);
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-warm);
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  font-weight: 500;
-  max-inline-size: 100%;
+  padding-inline-start: var(--space-1);
 }
 
-.doctorPill svg {
-  color: var(--color-severity-none-dot);
+.userBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-block-size: 2.25rem;
+  padding-block: 0.2rem;
+  padding-inline: 0.35rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-warm);
+  max-inline-size: 16rem;
+}
+
+.userAvatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.7rem;
+  block-size: 1.7rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  font-size: 0.6875rem;
+  font-weight: 800;
   flex-shrink: 0;
 }
 
-.doctorName {
+.onlineDot {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-end: -1px;
+  inline-size: 0.525rem;
+  block-size: 0.525rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-severity-none-dot);
+  border: 1.5px solid var(--color-bg-surface);
+}
+
+.userMeta {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.15;
+}
+
+.userName {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.logoutButton {
+.userRole {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.logoutBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-block-size: var(--touch-target-min);
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-md);
+  gap: 0.375rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.7rem;
+  border-radius: var(--radius-sm);
   background-color: transparent;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-warm);
   color: var(--color-text-secondary);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
-.logoutButton:hover {
+.logoutBtn:hover {
   background-color: var(--color-error-bg);
   border-color: var(--color-error-border);
   color: var(--color-error-text);
 }
 
-.loginLink {
+.loginBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-block-size: var(--touch-target-min);
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-md);
+  gap: 0.4rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.9rem;
+  border-radius: var(--radius-sm);
   text-decoration: none;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   background-color: var(--color-brand);
-  color: var(--color-text-inverse);
-  transition: background-color 0.15s ease;
+  color: var(--color-brand-on);
+  transition: background-color var(--transition-fast);
 }
 
-.loginLink:hover,
-.loginLinkActive {
+.loginBtn:hover,
+.loginBtnActive {
   background-color: var(--color-brand-hover);
+}
+
+/* Tier 2: Dedicated Pages Bar directly below Logo & Utilities */
+.pagesBarWrap {
+  border-block-start: 1px solid var(--color-border);
+  background-color: rgb(0 0 0 / 0.015);
+}
+
+.pagesNav {
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pagesNav::-webkit-scrollbar {
+  display: none;
+}
+
+.pagesList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: max-content;
+}
+
+.pageTab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.875rem;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.pageTab svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+  transition: color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.pageTab:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-subtle);
+}
+
+.pageTabActive {
+  color: var(--color-brand-text);
+  font-weight: 700;
+}
+
+.pageTabActive svg {
+  color: var(--color-brand);
+  opacity: 1;
+}
+
+.pageTabActive::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.5rem;
+  inset-block-end: 0;
+  block-size: 2.5px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand);
 }
 
 .main {
@@ -172,7 +325,7 @@
   inline-size: 100%;
   max-inline-size: var(--container-max);
   margin-inline: auto;
-  padding-block: var(--space-8);
+  padding-block: var(--space-6) var(--space-10);
   padding-inline: var(--space-4);
 }
 
@@ -181,108 +334,56 @@
 }
 
 .footer {
+  border-block-start: 1px solid var(--color-border);
+  background-color: var(--color-bg-surface);
+  padding-inline: var(--space-4);
+}
+
+.footerInner {
   max-inline-size: var(--container-max);
   inline-size: 100%;
   margin-inline: auto;
-  padding-block: var(--space-6);
-  padding-inline: var(--space-4);
+  padding-block: var(--space-4);
   font-size: 0.8125rem;
   color: var(--color-text-muted);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-@media (max-width: 768px) {
-  .menuToggle {
-    display: inline-flex;
-  }
+.footerLink {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
 
-  .nav {
+.footerLink:hover {
+  color: var(--color-brand-text);
+  text-decoration: underline;
+}
+
+@media (max-width: 680px) {
+  .themeLabel,
+  .logoutLabel,
+  .userRole {
     display: none;
-    inline-size: 100%;
-    padding-block-start: var(--space-3);
-    border-block-start: 1px solid var(--color-border);
   }
 
-  .navOpen {
-    display: block;
+  .userBadge {
+    padding-inline-end: 0.55rem;
+    max-inline-size: 10.5rem;
   }
 
-  .navList {
-    flex-direction: column;
-    align-items: stretch;
+  .topRow {
+    padding-block: 0.5rem;
     gap: var(--space-2);
   }
 
-  .navLink,
-  .doctorPill,
-  .logoutButton,
-  .loginLink {
-    inline-size: 100%;
-    justify-content: flex-start;
-  }
-
   .main {
-    padding-block: var(--space-6);
+    padding-block: var(--space-5) var(--space-8);
   }
-
-  .langItem {
-    inline-size: 100%;
-  }
-
-  .langSwitcher {
-    inline-size: 100%;
-    justify-content: center;
-  }
-}
-
-.langItem {
-  display: inline-flex;
-  align-items: center;
-}
-
-.langSwitcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.2rem 0.35rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-subtle);
-}
-
-.langIcon {
-  color: var(--color-text-muted);
-  margin-inline: 0.2rem;
-  flex-shrink: 0;
-}
-
-.langBtn {
-  border: none;
-  background-color: transparent;
-  color: var(--color-text-secondary);
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.25rem 0.45rem;
-  border-radius: calc(var(--radius-sm) - 2px);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.langBtn:hover {
-  color: var(--color-text-primary);
-}
-
-.langBtnActive {
-  background-color: var(--color-brand);
-  color: var(--color-brand-on);
-}
-
-.langBtnActive:hover {
-  color: var(--color-brand-on);
 }
 
 @media print {

@@ -12,9 +12,14 @@ from app.db.database import (
 
 from app.schemas.document import (
     DocumentCreate,
-    DocumentSnapshot, 
-    DocumentResponse
+    DocumentDetailView,
+    DocumentDoctorSnapshot,
+    DocumentListItem,
+    DocumentSnapshot,
+    DocumentResponse,
+    PrescriptionItemCreate,
 )
+from app.schemas.patient import PatientResponse
 
 from fastapi import HTTPException
 
@@ -397,5 +402,231 @@ def create_preview_snapshot(
             analysis,
             data,
             draft=True
+        )
+
+
+def list_documents(
+    current_doctor: DoctorProfile,
+    cin: str | None = None
+) -> list[DocumentListItem]:
+
+    if current_doctor.role not in {"doctor", "admin"} or not current_doctor.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied"
+        )
+
+    conditions = ["1 = 1"]
+    params: list[object] = []
+
+    if current_doctor.role == "doctor":
+        conditions.append("pr.doctor_id = ?")
+        params.append(current_doctor.id)
+
+    if cin is not None:
+        normalized_cin = cin.strip().upper()
+        if (
+            not normalized_cin
+            or not normalized_cin.isascii()
+            or not normalized_cin.isalnum()
+            or len(normalized_cin) > 32
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid CIN format"
+            )
+        conditions.append("p.cin = ?")
+        params.append(normalized_cin)
+
+    where_sql = " AND ".join(conditions)
+
+    with db_session() as conn:
+        rows = conn.execute(
+            f"""
+            SELECT
+                pr.id,
+                pr.reference,
+                pr.document_type,
+                pr.status,
+                pr.created_at,
+                pr.analysis_id,
+                pr.diagnosis_note,
+                pr.snapshot_json IS NOT NULL AS has_snapshot,
+                p.id AS patient_id,
+                p.cin AS patient_cin,
+                p.full_name AS patient_name,
+                d.full_name AS doctor_name,
+                d.specialty AS doctor_specialty,
+                a.predicted_grade,
+                a.validated_grade,
+                (
+                    SELECT COUNT(*)
+                    FROM prescription_items pi
+                    WHERE pi.prescription_id = pr.id
+                ) AS items_count
+            FROM prescriptions pr
+            JOIN patients p ON p.id = pr.patient_id
+            JOIN doctors d ON d.id = pr.doctor_id
+            LEFT JOIN analyses a ON a.id = pr.analysis_id
+            WHERE {where_sql}
+            ORDER BY pr.created_at DESC, pr.id DESC
+            """,
+            params
+        ).fetchall()
+
+        results: list[DocumentListItem] = []
+        for row in rows:
+            results.append(
+                DocumentListItem(
+                    id=row["id"],
+                    reference=row["reference"],
+                    document_type=row["document_type"],
+                    status=row["status"],
+                    created_at=row["created_at"],
+                    patient=PatientResponse(
+                        id=row["patient_id"],
+                        cin=row["patient_cin"],
+                        full_name=row["patient_name"],
+                    ),
+                    doctor_name=row["doctor_name"],
+                    doctor_specialty=row["doctor_specialty"],
+                    analysis_id=row["analysis_id"],
+                    predicted_grade=row["predicted_grade"],
+                    validated_grade=row["validated_grade"],
+                    diagnosis_note=row["diagnosis_note"],
+                    items_count=row["items_count"],
+                    has_snapshot=bool(row["has_snapshot"]),
+                )
+            )
+        return results
+
+
+def get_document_detail_view(
+    document_id: int,
+    current_doctor: DoctorProfile
+) -> DocumentDetailView:
+
+    if current_doctor.role not in {"doctor", "admin"} or not current_doctor.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied"
+        )
+
+    conditions = ["pr.id = ?"]
+    params: list[object] = [document_id]
+
+    if current_doctor.role == "doctor":
+        conditions.append("pr.doctor_id = ?")
+        params.append(current_doctor.id)
+
+    where_sql = " AND ".join(conditions)
+
+    with db_session() as conn:
+        row = conn.execute(
+            f"""
+            SELECT
+                pr.id,
+                pr.reference,
+                pr.document_type,
+                pr.status,
+                pr.snapshot_json,
+                pr.diagnosis_note,
+                pr.recommendations,
+                pr.follow_up_date,
+                pr.created_at,
+                pr.analysis_id,
+                p.id AS patient_id,
+                p.cin AS patient_cin,
+                p.full_name AS patient_name,
+                d.id AS doctor_id,
+                d.full_name AS doctor_name,
+                d.specialty AS doctor_specialty,
+                a.analyzed_at,
+                a.predicted_grade,
+                a.validated_grade
+            FROM prescriptions pr
+            JOIN patients p ON p.id = pr.patient_id
+            JOIN doctors d ON d.id = pr.doctor_id
+            LEFT JOIN analyses a ON a.id = pr.analysis_id
+            WHERE {where_sql}
+            """,
+            params
+        ).fetchone()
+
+        if row is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Document not found"
+            )
+
+        if row["snapshot_json"] is not None:
+            try:
+                snap = DocumentSnapshot.model_validate_json(row["snapshot_json"])
+                return DocumentDetailView(
+                    id=row["id"],
+                    reference=snap.reference,
+                    document_type=snap.document_type,
+                    status=row["status"],
+                    issued_at=snap.issued_at,
+                    patient=snap.patient,
+                    doctor=snap.doctor,
+                    analysis_id=snap.analysis.id,
+                    analyzed_at=snap.analysis.analyzed_at,
+                    predicted_grade=snap.analysis.predicted_grade,
+                    validated_grade=snap.analysis.validated_grade,
+                    diagnosis_note=snap.diagnosis_note,
+                    recommendations=snap.recommendations,
+                    follow_up_date=snap.follow_up_date,
+                    items=snap.items,
+                    has_snapshot=True,
+                )
+            except (ValidationError, ValueError, TypeError):
+                pass
+
+        item_rows = conn.execute(
+            """
+            SELECT
+                item_name,
+                dosage,
+                frequency,
+                duration,
+                instructions
+            FROM prescription_items
+            WHERE prescription_id = ?
+            ORDER BY id
+            """,
+            (row["id"],)
+        ).fetchall()
+
+        items = [
+            PrescriptionItemCreate(**dict(item_row))
+            for item_row in item_rows
+        ]
+
+        return DocumentDetailView(
+            id=row["id"],
+            reference=row["reference"],
+            document_type=row["document_type"],
+            status=row["status"],
+            issued_at=row["created_at"],
+            patient=PatientResponse(
+                id=row["patient_id"],
+                cin=row["patient_cin"],
+                full_name=row["patient_name"],
+            ),
+            doctor=DocumentDoctorSnapshot(
+                id=row["doctor_id"],
+                full_name=row["doctor_name"],
+                specialty=row["doctor_specialty"],
+            ),
+            analysis_id=row["analysis_id"],
+            analyzed_at=row["analyzed_at"],
+            predicted_grade=row["predicted_grade"],
+            validated_grade=row["validated_grade"],
+            diagnosis_note=row["diagnosis_note"],
+            recommendations=row["recommendations"],
+            follow_up_date=row["follow_up_date"],
+            items=items,
+            has_snapshot=False,
         )
 
