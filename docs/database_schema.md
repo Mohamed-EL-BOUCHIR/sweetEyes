@@ -7,7 +7,17 @@ This document describes the SQLite database schema (`backend/data/sweeteyes.db`)
 - **Engine:** SQLite (`sqlite3`) with `row_factory = sqlite3.Row` for dictionary-style column access.
 - **Foreign Keys:** Enabled on every connection via `PRAGMA foreign_keys = ON;`.
 - **Transactions:** Managed by the `db_session()` context manager, which commits on success, rolls back on exception, and always closes the connection.
-- **Initialization / Migration:** `init_db()` uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so it is safe to run repeatedly on an existing database without dropping data. After creating tables, it calls `seed_demo_doctor()` to ensure default accounts exist.
+- **Initialization / Migration:** `init_db()` creates missing
+  tables and indexes. The application also implements a migration
+  for the `document_type` and `snapshot_json` columns of the
+  `prescriptions` table.
+
+  Automatic migration from the former `patients.cne` column to
+  `patients.cin` is not currently implemented. Existing databases
+  using the old schema require a migration or a separate database.
+
+  Initialization also seeds demonstration accounts and fictitious
+  test records.
 - **Timestamps:** All timestamps are stored as UTC ISO-8601 strings via `utc_now_iso()`.
 
 ## Tables & Relationships
@@ -109,3 +119,90 @@ SQLite does not provide row-level security, so the backend API must enforce thes
    - Users with `role = 'admin'` may access all records if required for supervision.
    - Return `403` / `404` for unauthorized access attempts.
 5. **Privacy:** Use fictitious identities or authorized datasets for university testing. Do not store retinal images by default.
+
+## Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    DOCTORS ||--o{ SESSIONS : authenticates
+    DOCTORS ||--o{ PATIENTS : registers
+    DOCTORS ||--o{ ANALYSES : performs
+    PATIENTS ||--o{ ANALYSES : undergoes
+    DOCTORS ||--o{ PRESCRIPTIONS : issues
+    PATIENTS ||--o{ PRESCRIPTIONS : receives
+    ANALYSES |o--o{ PRESCRIPTIONS : references
+    PRESCRIPTIONS ||--o{ PRESCRIPTION_ITEMS : contains
+
+    DOCTORS {
+        INTEGER id PK
+        TEXT email UK
+        TEXT full_name
+        TEXT specialty
+        TEXT role
+        TEXT password_hash
+        INTEGER is_active
+        TEXT created_at
+    }
+
+    SESSIONS {
+        INTEGER id PK
+        TEXT token_hash UK
+        INTEGER doctor_id FK
+        TEXT created_at
+        TEXT expires_at
+        TEXT revoked_at
+    }
+
+    PATIENTS {
+        INTEGER id PK
+        TEXT cin UK
+        TEXT full_name
+        INTEGER created_by_doctor_id FK
+        TEXT created_at
+        TEXT updated_at
+    }
+
+    ANALYSES {
+        INTEGER id PK
+        INTEGER patient_id FK
+        INTEGER doctor_id FK
+        TEXT analyzed_at
+        INTEGER predicted_grade
+        REAL confidence
+        TEXT scores_json
+        TEXT model_version
+        INTEGER validated_grade
+        TEXT validated_at
+        TEXT notes
+        TEXT created_at
+    }
+
+    PRESCRIPTIONS {
+        INTEGER id PK
+        TEXT reference UK
+        INTEGER patient_id FK
+        INTEGER doctor_id FK
+        INTEGER analysis_id FK
+        TEXT document_type
+        TEXT snapshot_json
+        TEXT diagnosis_note
+        TEXT recommendations
+        TEXT follow_up_date
+        TEXT status
+        TEXT created_at
+        TEXT updated_at
+    }
+
+    PRESCRIPTION_ITEMS {
+        INTEGER id PK
+        INTEGER prescription_id FK
+        TEXT item_name
+        TEXT dosage
+        TEXT frequency
+        TEXT duration
+        TEXT instructions
+    }
+```
+
+The diagram represents the six SQLite tables implemented in
+SweetEyes at commit `4ad1264`.

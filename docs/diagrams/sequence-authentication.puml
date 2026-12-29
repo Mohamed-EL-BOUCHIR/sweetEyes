@@ -1,0 +1,31 @@
+@startuml
+title SweetEyes — Authentification du médecin
+
+actor "Médecin" as Doctor
+participant "Frontend React" as Frontend
+participant "API FastAPI" as API
+participant "AuthService" as Auth
+database "SQLite" as DB
+
+Doctor -> Frontend : Saisir email et mot de passe
+Frontend -> API : POST /auth/login
+API -> Auth : Authentifier le médecin
+Auth -> DB : Rechercher le compte
+DB --> Auth : Informations du compte
+
+Auth -> Auth : Vérifier le mot de passe\net l'état du compte
+
+alt Identifiants valides et compte actif
+    Auth -> Auth : Générer un jeton de session
+    Auth -> DB : Enregistrer le hash du jeton\net son expiration
+    DB --> Auth : Session enregistrée
+    Auth --> API : Jeton et profil
+    API --> Frontend : 200 OK
+    Frontend --> Doctor : Accès à l'espace médecin
+else Authentification refusée
+    Auth --> API : Erreur d'authentification
+    API --> Frontend : 401 / 403
+    Frontend --> Doctor : Afficher le message d'erreur
+end
+
+@enduml

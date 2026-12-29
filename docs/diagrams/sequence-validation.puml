@@ -1,0 +1,40 @@
+@startuml
+title SweetEyes — Validation médicale du stade
+
+actor "Médecin" as Doctor
+participant "Frontend React" as Frontend
+participant "API FastAPI" as API
+participant "AnalysisService" as Service
+database "SQLite" as DB
+
+Doctor -> Frontend : Consulter la prédiction IA
+Frontend --> Doctor : Afficher le stade et la confiance
+
+Doctor -> Frontend : Confirmer ou corriger le stade
+Doctor -> Frontend : Saisir les notes médicales
+
+Frontend -> API : PATCH /analyses/{id}/validation
+API -> Service : Valider l'examen
+Service -> DB : Rechercher l'examen\net vérifier les autorisations
+
+alt Validation autorisée
+    Service -> Service : Vérifier le stade médical
+
+    Service -> DB : Enregistrer validated_grade,\nvalidated_at et les notes
+
+    DB --> Service : Analyse mise à jour
+    Service --> API : Résultat validé
+    API --> Frontend : 200 OK
+    Frontend --> Doctor : Confirmation de la validation
+
+else Validation refusée
+    Service --> API : Erreur
+    API --> Frontend : Réponse d'erreur
+end
+
+note over Service,DB
+    La prédiction originale de l'IA
+    est conservée séparément.
+end note
+
+@enduml

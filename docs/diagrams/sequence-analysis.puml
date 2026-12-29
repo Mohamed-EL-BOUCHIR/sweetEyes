@@ -1,0 +1,58 @@
+@startuml
+title SweetEyes — Analyse et enregistrement d'un examen
+
+actor "Médecin" as Doctor
+participant "Frontend React" as Frontend
+participant "API FastAPI" as API
+participant "Validation technique" as ImageService
+participant "MobileNetV2" as Filter
+participant "EfficientNet-B0" as Model
+participant "AnalysisService" as Service
+database "SQLite" as DB
+
+Doctor -> Frontend : Rechercher ou sélectionner un patient
+Frontend -> API : GET /patients/by-cin/{cin}
+API -> DB : Rechercher le patient autorisé
+DB --> API : Patient
+API --> Frontend : Informations du patient
+
+Doctor -> Frontend : Importer et préparer une image
+Frontend -> API : POST /analyses\nimage + patient_id
+
+API -> Service : Vérifier les droits d'accès au patient
+Service -> DB : Contrôler les droits
+
+alt Accès autorisé
+    API -> ImageService : Valider le fichier
+
+    alt Fichier valide
+        ImageService --> API : Image RGB et octets
+        API -> Filter : Vérifier la nature rétinienne
+
+        alt Image rétinienne
+            Filter --> API : retinal
+            API -> Model : Exécuter la prédiction
+            Model --> API : Stade, confiance et scores
+
+            API -> Service : Enregistrer l'analyse
+            Service -> DB : INSERT INTO analyses
+            DB --> Service : Analyse enregistrée
+            Service --> API : Résultat et identifiant
+
+            API --> Frontend : 201 Created
+            Frontend --> Doctor : Afficher les résultats
+        else Image non rétinienne ou incertaine
+            Filter --> API : non_retinal / uncertain
+            API --> Frontend : 422 Unprocessable Entity
+        end
+
+    else Fichier invalide
+        ImageService --> API : Erreur de validation
+        API --> Frontend : Réponse d'erreur
+    end
+
+else Accès refusé
+    API --> Frontend : Réponse d'erreur
+end
+
+@enduml

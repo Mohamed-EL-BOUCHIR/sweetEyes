@@ -1,0 +1,94 @@
+@startuml
+title SweetEyes — Diagramme de classes métier
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide methods
+
+class Medecin {
+    +id : Integer
+    +email : String
+    +full_name : String
+    +specialty : String
+    +role : String
+    -password_hash : String
+    +is_active : Boolean
+    +created_at : DateTime
+}
+
+class Session {
+    +id : Integer
+    -token_hash : String
+    +doctor_id : Integer
+    +created_at : DateTime
+    +expires_at : DateTime
+    +revoked_at : DateTime [0..1]
+}
+
+class Patient {
+    +id : Integer
+    +cin : String
+    +full_name : String
+    +created_at : DateTime
+    +updated_at : DateTime
+}
+
+class Analyse {
+    +id : Integer
+    +analyzed_at : DateTime
+    +predicted_grade : Integer
+    +confidence : Float
+    +scores_json : JSON [0..1]
+    +model_version : String
+    +validated_grade : Integer [0..1]
+    +validated_at : DateTime [0..1]
+    +notes : String [0..1]
+    +created_at : DateTime
+}
+
+class DocumentMedical {
+    +id : Integer
+    +reference : String
+    +document_type : String
+    +snapshot_json : JSON [0..1]
+    +diagnosis_note : String [0..1]
+    +recommendations : String [0..1]
+    +follow_up_date : Date [0..1]
+    +status : String
+    +created_at : DateTime
+    +updated_at : DateTime
+}
+
+class LigneOrdonnance {
+    +id : Integer
+    +item_name : String
+    +dosage : String [0..1]
+    +frequency : String [0..1]
+    +duration : String [0..1]
+    +instructions : String [0..1]
+}
+
+Medecin "1" -- "0..*" Session : possède
+Medecin "1" -- "0..*" Patient : enregistre
+Medecin "1" -- "0..*" Analyse : effectue
+Patient "1" -- "0..*" Analyse : concerne
+Medecin "1" -- "0..*" DocumentMedical : émet
+Patient "1" -- "0..*" DocumentMedical : reçoit
+Analyse "0..1" -- "0..*" DocumentMedical : associé à
+DocumentMedical "1" *-- "0..*" LigneOrdonnance : contient
+
+note right of Analyse
+    Stade prédit : 0 à 4
+    Confiance : 0 à 1
+    Stade validé : 0 à 4 ou null
+end note
+
+note bottom of DocumentMedical
+    Types :
+    - report
+    - prescription
+
+    Table SQLite : prescriptions
+end note
+
+@enduml
