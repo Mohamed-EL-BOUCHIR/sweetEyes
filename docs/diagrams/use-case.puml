@@ -1,0 +1,65 @@
+@startuml
+title SweetEyes — Diagramme de cas d'utilisation
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Médecin" as Doctor
+actor "Administrateur" as Admin
+
+Admin --|> Doctor
+
+rectangle SweetEyes {
+    usecase "S'authentifier" as UC1
+    usecase "Se déconnecter" as UC2
+    usecase "Consulter le tableau de bord" as UC3
+    usecase "Enregistrer un patient" as UC4
+    usecase "Rechercher un patient par CIN" as UC5
+    usecase "Importer et préparer une image" as UC6
+    usecase "Analyser une image rétinienne" as UC7
+    usecase "Valider la nature de l'image" as UC8
+    usecase "Prédire le stade par IA" as UC9
+    usecase "Enregistrer un examen" as UC10
+    usecase "Consulter l'historique" as UC11
+    usecase "Consulter les détails d'un examen" as UC12
+    usecase "Confirmer ou corriger le stade" as UC13
+    usecase "Générer un compte rendu" as UC14
+    usecase "Générer une ordonnance" as UC15
+    usecase "Prévisualiser un document" as UC16
+    usecase "Télécharger un PDF" as UC17
+    usecase "Consulter les limites du modèle" as UC18
+    usecase "Changer la langue ou le thème" as UC19
+    usecase "Accéder aux dossiers selon les droits administrateur" as UC20
+}
+
+Doctor --> UC1
+Doctor --> UC2
+Doctor --> UC3
+Doctor --> UC4
+Doctor --> UC5
+Doctor --> UC6
+Doctor --> UC7
+Doctor --> UC10
+Doctor --> UC11
+Doctor --> UC12
+Doctor --> UC13
+Doctor --> UC14
+Doctor --> UC15
+Doctor --> UC16
+Doctor --> UC17
+Doctor --> UC18
+Doctor --> UC19
+
+UC7 ..> UC8 : <<include>>
+UC7 ..> UC9 : <<include>>
+UC10 ..> UC7 : <<include>>
+
+Admin --> UC20
+
+note bottom of UC13
+    La décision médicale finale
+    appartient au médecin.
+end note
+
+@enduml

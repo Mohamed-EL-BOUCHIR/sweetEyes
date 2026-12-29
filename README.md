@@ -1,191 +1,252 @@
-# Sweet Eyes
+# SweetEyes
 
-**Sweet Eyes** est une application d'imagerie médicale dédiée au dépistage et à l'évaluation de la rétinopathie diabétique à partir de photographies du fond d'œil, s'appuyant sur un modèle de classification **EfficientNet-B0** à 5 stades de sévérité.
+**Application web d'aide au dépistage de la rétinopathie diabétique par intelligence artificielle.**
 
-> **État du projet (Fin Sprint 2 — Parcours sécurisé & filtrage rétinien) :** L'application complète est opérationnelle : authentification médecin par sessions serveur SQLite (`/login`), validation technique des fichiers, **filtrage pré-analyse des images non rétiniennes (`MobileNetV2`)**, inférence **Retinal Triage EfficientNet-B0**, gestion avancée des erreurs/réessais et page dédiée **Modèle & Limites (`/model`)**. Validation vérifiée : **`46/46` tests automatisés `pytest`**, `eslint` et `vite build` sans erreur.
+## Présentation
 
-> **Avertissement clinique :** Sweet Eyes et son modèle EfficientNet-B0 sont conçus à des fins de recherche et d'aide à la décision. Ils ne sont **pas validés pour le diagnostic clinique** et ne remplacent en aucun cas l'avis d'un ophtalmologue ou d'un professionnel de santé qualifié.
+SweetEyes est une application web destinée à accompagner les médecins dans le dépistage de la rétinopathie diabétique à partir de photographies du fond d'œil.
+
+Elle intègre un système d'intelligence artificielle permettant d'estimer le stade de sévérité de la rétinopathie, associé à des fonctionnalités de gestion des patients, de suivi des examens, de validation médicale et de génération de documents PDF.
+
+Le projet a été développé dans un cadre académique en suivant la méthodologie agile Scrum.
+
+> **Avertissement médical :** SweetEyes est un prototype académique d'aide à la décision. Il ne constitue pas un dispositif de diagnostic médical validé. La décision clinique finale relève du médecin.
+
+## Fonctionnalités
+
+### Authentification et sécurité
+
+- Authentification des médecins.
+- Gestion des sessions côté serveur.
+- Hachage des mots de passe.
+- Contrôle d'accès selon les rôles et les autorisations.
+- Protection des dossiers patients.
+
+### Gestion des patients et des examens
+
+- Enregistrement des patients.
+- Recherche et identification par CIN.
+- Enregistrement des examens associés aux patients.
+- Consultation de l'historique des analyses.
+- Filtrage des examens.
+- Consultation des détails des examens.
+
+### Intelligence artificielle
+
+- Importation et préparation des images rétiniennes.
+- Recadrage, rotation et ajustement des images.
+- Validation technique des fichiers importés.
+- Filtrage des images non rétiniennes avec MobileNetV2.
+- Classification en cinq stades avec EfficientNet-B0.
+- Affichage du stade prédit et du score de confiance.
+- Visualisation des cinq scores de classification.
+- Consultation des caractéristiques et des limites du modèle.
+
+### Validation et documents médicaux
+
+- Confirmation ou correction du stade prédit par le médecin.
+- Conservation de la prédiction originale de l'IA.
+- Enregistrement des observations médicales.
+- Génération des comptes rendus médicaux.
+- Génération des ordonnances.
+- Prévisualisation et téléchargement des documents PDF.
+
+### Interface utilisateur
+
+- Tableau de bord et statistiques.
+- Interface responsive.
+- Prise en charge du français, de l'anglais et de l'arabe.
+- Affichage de droite à gauche (RTL) pour la langue arabe.
+- Thèmes clair et sombre.
+
+## Technologies utilisées
+
+| Composant | Technologie |
+|---|---|
+| Frontend | React, Vite |
+| Backend | Python, FastAPI |
+| Serveur ASGI | Uvicorn |
+| Base de données | SQLite |
+| Validation des données | Pydantic |
+| Traitement des images | Pillow |
+| Intelligence artificielle | TensorFlow, Keras |
+| Filtrage rétinien | MobileNetV2 |
+| Classification | EfficientNet-B0 |
+| Génération PDF | ReportLab |
+| Tests automatisés | Pytest |
+| Qualité du code frontend | ESLint |
+| Modélisation | UML, PlantUML, Mermaid |
+| Gestion de projet | Scrum, Jira |
+| Gestion de versions | Git, GitHub |
+
+## Architecture générale
+
+SweetEyes repose sur une architecture client-serveur séparant la présentation, la logique métier, la persistance des données et les traitements d'intelligence artificielle.
+
+```mermaid
+flowchart TB
+    U["Médecin"] --> F["Frontend — React / Vite"]
+    F <-->|"API REST"| B["Backend — FastAPI"]
+    B <--> D[("SQLite")]
+    B --> V["Validation technique des images"]
+    V --> M["MobileNetV2"]
+    M -->|"Image rétinienne"| E["EfficientNet-B0"]
+    E -->|"Prédiction et scores"| B
+    B --> P["ReportLab — Documents PDF"]
+```
+
+Pour plus de détails, consulter la [documentation de l'architecture logicielle](docs/architecture.md).
 
 ## Architecture du dépôt
 
 ```text
 sweetEyes/
-├── backend/                # API FastAPI, auth SQLite, filtre MobileNetV2, EfficientNet-B0 & pytest
+├── backend/
 │   ├── app/
-│   │   ├── core/           # Configuration, hachage sécurité et dépendances d'accès
-│   │   ├── db/             # Base SQLite (comptes médecins & sessions serveur)
-│   │   ├── models/         # Interface BaseModel & EfficientNetModel
-│   │   ├── routers/        # Routes /auth (login, logout, me)
-│   │   ├── schemas/        # Schémas Pydantic (Auth, PredictionResponse)
-│   │   └── services/       # Authentification, validation d'images & prédiction
-│   ├── models/             # Documentation modèle & empreinte SHA256 (poids .keras locaux)
-│   ├── retinal_filter/     # Filtre pré-analyse MobileNetV2 & seuils de décision
-│   ├── scripts/            # Vérification d'environnement, inférence et évaluation IA
-│   ├── test_data/          # Échantillon de test IDRiD & labels
-│   └── tests/              # 6 suites pytest (46 tests automatisés)
-├── frontend/               # Application web React (Vite)
-├── docs/                   # Documentation technique (contrat d'API) et suivi Scrum
-│   ├── api_contract.md
+│   │   ├── core/
+│   │   ├── db/
+│   │   ├── models/
+│   │   ├── routers/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── main.py
+│   ├── models/
+│   ├── retinal_filter/
+│   ├── scripts/
+│   ├── test_data/
+│   ├── tests/
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── package-lock.json
+├── docs/
+│   ├── diagrams/
 │   ├── scrum/
-│   │   └── definition-of-done.md
 │   ├── sprint-1/
-│   │   ├── model-documentation.md
-│   │   ├── model-testing.md
-│   │   └── sprint-1-review.md
-│   └── sprint-2/
-│       └── sprint-2-review.md
-├── .gitignore
-└── README.md
+│   ├── sprint-2/
+│   ├── architecture.md
+│   ├── api_contract.md
+│   ├── database_schema.md
+│   └── installation_guide.md
+├── README.md
+└── .gitignore
 ```
 
-## Fonctionnalités principales
+## Classification de la rétinopathie diabétique
 
-- **Page d'accueil (`/`)** : Présentation de Sweet Eyes, explication de la rétinopathie diabétique, échelle de sévérité en 5 stades, guide d'utilisation et spécifications du modèle.
-- **Authentification médecin (`/login`)** :
-  - Connexion par e-mail et mot de passe via `POST /auth/login` (mots de passe hachés, jetons Bearer stockés en hash SHA-256 dans SQLite avec expiration).
-  - Protection de la route `/analyze`, restauration automatique de session (`GET /auth/me`), déconnexion (`POST /auth/logout`) et comptes de démonstration pré-remplissables.
-- **Page Modèle & Limites (`/model`)** : Source Hugging Face (`manudaza/retinal-triage-efficientnetb0`, révision `69e8cfc`), licence `CC BY-NC 4.0`, pipeline `MobileNetV2` + `EfficientNetB0`, performances (APTOS 2019 & IDRiD) et limites connues.
-- **Import, validation et préparation d'image (`/analyze`)** :
-  - Validation côté client et serveur (`JPEG`/`PNG`, non vide, max 10 Mo, max 20M pixels).
-  - Recadrage interactif (`react-easy-crop`), zoom, rotation par pas de 90°, choix de marge (`Noir`/`Blanc`) et export `<canvas>` en `224 x 224` JPEG.
-- **Filtrage rétinien, inférence & gestion d'erreurs** :
-  - Filtrage pré-analyse **MobileNetV2** rejetant les images non rétiniennes (`422`) et signalant les images incertaines (`422`) avant l'inférence.
-  - Indicateurs de chargement (bouton, overlay éditeur et zone résultats), effacement automatique des anciens résultats, affichage du stade prédit + support des 5 scores, et actions directes (*Changer d'image* / *Réessayer*).
-  - Bandeau unifié de prototype académique et limites cliniques.
+Le modèle EfficientNet-B0 estime le stade de sévérité parmi cinq classes.
 
-### Comptes de démonstration (créés automatiquement au démarrage du backend)
+| Stade | Classification |
+|---|---|
+| 0 | Absence de rétinopathie diabétique apparente |
+| 1 | Rétinopathie non proliférante légère |
+| 2 | Rétinopathie non proliférante modérée |
+| 3 | Rétinopathie non proliférante sévère |
+| 4 | Rétinopathie diabétique proliférante |
 
-| Médecin | Spécialité / Rôle | E-mail | Mot de passe |
-| :--- | :--- | :--- | :--- |
-| Dr. Mohamed EL BOUCHIR | Chief of Ophthalmology (`admin`) | `dr.elbouchir@sweeteyes.local` | `ElBouchirEyes2026!` |
-| Dr. Yahya BERGHABI | Retina Specialist (`doctor`) | `dr.berghabi@sweeteyes.local` | `BerghabiEyes2026!` |
-| Dr. Mohamed SOUABNI | Ophthalmology (`doctor`) | `dr.souabni@sweeteyes.local` | `SouabniEyes2026!` |
-| Dr. Amine JABRANE | Endocrinology (`doctor`) | `dr.jabrane@sweeteyes.local` | `JabraneEyes2026!` |
+Les résultats produits par le modèle sont soumis à la validation du médecin.
 
-## Spécifications du modèle
+## Installation et démarrage
 
-| Paramètre | Valeur |
-| :--- | :--- |
-| Architecture | EfficientNet-B0 |
-| Tenseur d'entrée | `224 x 224 x 3` RVB |
-| Sortie | Softmax 5 classes (Stades 0 à 4) |
-| Jeu d'entraînement | APTOS-2019 Blindness Detection |
+Consulter le [guide d'installation](docs/installation_guide.md) pour les instructions détaillées concernant :
 
-### Échelle de sévérité clinique
+- Les prérequis techniques.
+- L'installation des dépendances.
+- La configuration des modèles IA.
+- L'initialisation de la base de données.
+- Le démarrage du backend et du frontend.
+- L'exécution des tests.
 
-| Stade | Libellé | Description clinique |
-| :--- | :--- | :--- |
-| `0` | Aucune RD | Aucune rétinopathie apparente |
-| `1` | Légère | Rétinopathie diabétique non proliférante légère |
-| `2` | Modérée | Rétinopathie diabétique non proliférante modérée |
-| `3` | Sévère | Rétinopathie diabétique non proliférante sévère |
-| `4` | Proliférante | Rétinopathie diabétique proliférante |
+### Services locaux
 
-## Installation et lancement
+| Service | Adresse |
+|---|---|
+| Application frontend | http://localhost:5173 |
+| API backend | http://localhost:8000 |
+| Documentation Swagger | http://localhost:8000/docs |
+| Documentation ReDoc | http://localhost:8000/redoc |
 
-### 1. Backend (FastAPI + Modèle IA)
+## Validation technique
 
-#### Prérequis
+La validation logicielle repose sur des tests automatisés, des vérifications de la qualité du code et des tests fonctionnels de l'application.
 
-- Python `3.10` à `3.12` *(recommandé pour la compatibilité `tensorflow-cpu==2.21.0`)*
+### Résultats
 
-#### Étapes
+Résultats obtenus sur la version de référence `4ad1264` :
+
+| Vérification | Résultat |
+|---|---|
+| Suites de tests backend | 13 |
+| Tests automatisés réussis | 164/164 |
+| Taux de réussite des tests | 100 % |
+| Tests échoués | 0 |
+| Avertissements pytest | 1 |
+| Durée des tests backend | 27,42 secondes |
+| Vérification ESLint | Réussie |
+| Build frontend | Réussi |
+| Durée du build | 819 ms |
+| Validation fonctionnelle locale | Réalisée |
+
+### Exécution des tests backend
 
 ```bash
 cd backend
-python -m venv .venv
-```
-
-Activer l'environnement virtuel :
-
-```powershell
-# Windows (PowerShell)
-.\.venv\Scripts\Activate.ps1
-```
-
-```bash
-# macOS / Linux
 source .venv/bin/activate
+python -m pytest -q
 ```
 
-Installer les dépendances (FastAPI + TensorFlow/Keras) :
-
-```bash
-pip install -r requirements.txt
-```
-
-Télécharger les poids du modèle pré-entraîné (`efficientnetb0_finetuned_patched.keras`, ~23,4 Mo) dans `backend/models/` et vérifier son empreinte SHA-256 en suivant [`backend/models/README.md`](backend/models/README.md).
-
-Démarrer le serveur :
-Contrôler les sessions côté serveur, protéger les routes privées et vérifier refus sans session, identifiants invalides et accès inter-comptes. Préparer les règles d’accès pour Sprint 3.
-```bash
-uvicorn app.main:app --reload
-```
-
-- API : `http://localhost:8000`
-- Documentation interactive (Swagger UI) : `http://localhost:8000/docs`
-
-#### Vérifier l'environnement et lancer les tests backend
-
-```bash
-cd backend
-python scripts/check_environment.py
-python -m pytest -v
-```
-
-### 2. Frontend (React / Vite)
-
-#### Prérequis
-
-- Node.js >= 18
-- npm >= 9
-
-#### Étapes
+### Vérification du frontend
 
 ```bash
 cd frontend
-npm install
-```
-
-#### Configuration
-
-La configuration de l'endpoint est centralisée dans `frontend/src/config/api.js` et lit la variable d'environnement `REACT_APP_API_URL` (définie dans `frontend/.env` à partir de `frontend/.env.example`) :
-
-```env
-REACT_APP_API_URL=http://localhost:8000
-```
-
-#### Commandes
-
-```bash
-# Démarrer le serveur de développement (http://localhost:5173)
-npm run dev
-
-# Vérifier le code avec ESLint
 npm run lint
-
-# Générer le build de production
 npm run build
 ```
 
-## Documentation complémentaire
+Ces résultats concernent la validation logicielle de l'application et ne constituent pas une validation clinique du modèle d'intelligence artificielle.
 
-- **Contrat d'API (Frontend ↔ Backend)** : voir [`docs/api_contract.md`](docs/api_contract.md)
-- **Definition of Done (Scrum)** : voir [`docs/scrum/definition-of-done.md`](docs/scrum/definition-of-done.md)
-- **Bilan & validation Sprint 2** : voir [`docs/sprint-2/sprint-2-review.md`](docs/sprint-2/sprint-2-review.md)
-- **Bilan & validation Sprint 1** : voir [`docs/sprint-1/sprint-1-review.md`](docs/sprint-1/sprint-1-review.md)
-- **Modèle IA & tests Sprint 1** : voir [`docs/sprint-1/model-documentation.md`](docs/sprint-1/model-documentation.md) et [`docs/sprint-1/model-testing.md`](docs/sprint-1/model-testing.md)
-- **Détails backend** : voir [`backend/README.md`](backend/README.md)
+## Documentation
 
-## Contrat API FastAPI attendu (résumé)
+### Documentation technique
 
-- **Authentification** : `POST /auth/login` → renvoie `access_token` (Bearer), `GET /auth/me`, `POST /auth/logout`
-- **Prédiction** : `POST /predict` (header `Authorization: Bearer <token>`, `multipart/form-data` champ `image`)
-- **Réponse (`200 OK`)** :
+- [Architecture logicielle](docs/architecture.md)
+- [Diagrammes UML](docs/diagrams/)
+- [Contrat API](docs/api_contract.md)
+- [Schéma de la base de données](docs/database_schema.md)
+- [Documentation du backend](backend/README.md)
+- [Guide d'installation](docs/installation_guide.md)
 
-```json
-{
-  "grade": 2,
-  "confidence": 0.91
-}
-```
+### Intelligence artificielle
+
+- [Documentation du modèle](docs/sprint-1/model-documentation.md)
+- [Évaluation du modèle](docs/sprint-1/model-testing.md)
+- [Téléchargement et vérification du modèle](backend/models/README.md)
+
+### Gestion du projet
+
+- [Definition of Done](docs/scrum/definition-of-done.md)
+- [Bilan du Sprint 1](docs/sprint-1/sprint-1-review.md)
+- [Bilan du Sprint 2](docs/sprint-2/sprint-2-review.md)
+
+## Attribution du modèle IA
+
+Le modèle EfficientNet-B0 pré-entraîné utilisé dans SweetEyes est fourni par **manudaza** sous licence **CC BY-NC 4.0**.
+
+- Source : [Retinal Triage EfficientNet-B0](https://huggingface.co/manudaza/retinal-triage-efficientnetb0)
+- Licence : [Creative Commons BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+- Révision : `69e8cfcdd9342900254065c089996eb6adb3e634`
+
+## Confidentialité et cadre d'utilisation
+
+SweetEyes est destiné à un usage académique et non commercial.
+
+Les démonstrations et les tests doivent utiliser des données fictives ou des images dont l'utilisation est autorisée.
+
+Les informations médicales doivent être traitées dans le respect de la confidentialité des patients.
+
+L'intelligence artificielle constitue une aide à l'évaluation médicale et ne remplace ni l'expertise du médecin ni un diagnostic clinique.
+
+---
+
+**SweetEyes — Projet académique, 2026–2027.**

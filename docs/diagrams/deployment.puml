@@ -1,0 +1,38 @@
+@startuml
+title SweetEyes — Diagramme de déploiement local
+
+skinparam shadowing false
+
+node "Poste utilisateur" as Client {
+    artifact "Navigateur Web" as Browser
+}
+
+node "Machine hôte" as Host {
+
+    node "Frontend" {
+        component "React / Vite" as React
+    }
+
+    node "Backend Python 3.12" {
+        component "Uvicorn" as Uvicorn
+        component "FastAPI" as API
+        component "TensorFlow / Keras" as TF
+        component "ReportLab" as PDF
+
+        artifact "MobileNetV2.keras" as Filter
+        artifact "EfficientNet-B0.keras" as Model
+    }
+
+    database "SQLite" as DB
+}
+
+Browser --> React : HTTP : 5173
+Browser --> Uvicorn : HTTP REST : 8000
+Uvicorn --> API
+API --> TF : Inférence
+TF --> Filter : Chargement
+TF --> Model : Chargement
+API --> DB : SQL
+API --> PDF : Génération PDF
+
+@enduml

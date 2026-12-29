@@ -365,3 +365,139 @@ de la US20.
 SweetEyes reste un prototype académique et ne constitue
 pas un dispositif de diagnostic médical validé.
 
+
+---
+
+## API finale — Endpoints complémentaires
+
+Les routes protégées nécessitent un jeton Bearer valide.
+
+### Répertoire des patients
+
+**GET /patients**
+
+Retourne la liste des patients accessibles au médecin
+authentifié.
+
+### Validation médicale — SCRUM-71
+
+**PATCH /analyses/{analysis_id}/validation**
+
+Exemple de requête JSON fictive :
+
+```json
+{
+  "validated_grade": 2,
+  "notes": "Validation simulée pour démonstration académique."
+}
+```
+
+Le stade validé doit être compris entre 0 et 4.
+
+Cette opération conserve la prédiction originale
+de l'IA et enregistre séparément la décision médicale.
+
+Réponse : 200 OK.
+
+### Scores de classification — SCRUM-61
+
+Les modèles de réponse des endpoints POST /predict
+et POST /analyses prennent en charge les cinq scores
+de classification.
+
+Exemple de réponse de POST /predict :
+
+```json
+{
+  "grade": 2,
+  "confidence": 0.80,
+  "scores": [0.03, 0.05, 0.80, 0.08, 0.04]
+}
+```
+
+Les valeurs sont illustratives.
+
+Les scores peuvent être absents lorsque les données
+correspondantes ne sont pas disponibles.
+
+### Gestion des documents médicaux — SCRUM-89 et SCRUM-90
+
+| Méthode | Endpoint | Fonction |
+|---|---|---|
+| POST | /documents | Créer un document |
+| GET | /documents | Lister les documents |
+| GET | /documents/detail/{document_id} | Consulter les détails |
+| GET | /documents/{document_id} | Récupérer le document enregistré |
+| POST | /documents/preview | Générer un aperçu PDF |
+| GET | /documents/{document_id}/pdf | Télécharger le PDF |
+
+Exemple de création d'un compte rendu fictif :
+
+```json
+{
+  "analysis_id": 4,
+  "document_type": "report",
+  "diagnosis_note": "Examen fictif de démonstration.",
+  "recommendations": "Document académique.",
+  "follow_up_date": null,
+  "items": []
+}
+```
+
+Types de documents :
+
+- `report` : compte rendu médical.
+- `prescription` : ordonnance.
+
+Une ordonnance doit contenir au moins une ligne.
+Un compte rendu ne contient pas de lignes d'ordonnance.
+
+L'examen doit avoir été validé médicalement avant
+la génération du document.
+
+Les endpoints de prévisualisation et de téléchargement
+retournent un contenu de type application/pdf.
+
+La liste des documents accepte le paramètre facultatif
+`cin`.
+
+### Tableau de bord — SCRUM-82
+
+**GET /dashboard/stats**
+
+Retourne les statistiques autorisées pour le médecin.
+
+Exemple de réponse :
+
+```json
+{
+  "total_analyses": 10,
+  "validated_analyses": 7,
+  "pending_analyses": 3,
+  "grade_distribution": [
+    {"grade": 0, "count": 2},
+    {"grade": 1, "count": 1},
+    {"grade": 2, "count": 3},
+    {"grade": 3, "count": 1},
+    {"grade": 4, "count": 0}
+  ]
+}
+```
+
+Les valeurs sont illustratives.
+
+## Documentation interactive
+
+La documentation OpenAPI générée à partir du code
+est accessible à :
+
+http://localhost:8000/docs
+
+Elle constitue la référence pour les schémas complets
+des requêtes, réponses et paramètres.
+
+## Version de référence
+
+Contrat actualisé à partir du commit `4ad1264`.
+
+

@@ -1,0 +1,45 @@
+@startuml
+title SweetEyes — Génération des documents médicaux
+
+actor "Médecin" as Doctor
+participant "Frontend React" as Frontend
+participant "API FastAPI" as API
+participant "DocumentService" as Service
+participant "ReportLab" as PDF
+database "SQLite" as DB
+
+Doctor -> Frontend : Renseigner le compte rendu\nou l'ordonnance
+
+Doctor -> Frontend : Demander un aperçu
+
+Frontend -> API : POST /documents/preview
+API -> Service : Vérifier les données et les droits
+Service -> DB : Consulter le patient et l'examen
+DB --> Service : Informations autorisées
+Service --> API : Données du document
+
+API -> PDF : Générer l'aperçu PDF
+PDF --> API : Contenu PDF
+API --> Frontend : Aperçu PDF
+Frontend --> Doctor : Afficher l'aperçu
+
+Doctor -> Frontend : Confirmer le document
+Frontend -> API : POST /documents
+API -> Service : Créer le document officiel
+Service -> DB : Enregistrer le document
+DB --> Service : Identifiant et référence
+Service --> API : Document créé
+API --> Frontend : 201 Created
+
+Doctor -> Frontend : Télécharger le PDF
+Frontend -> API : GET /documents/{id}/pdf
+API -> Service : Vérifier les droits et récupérer le document
+Service -> DB : Lire les données du document
+DB --> Service : Données enregistrées
+Service --> API : Document autorisé
+API -> PDF : Générer le PDF
+PDF --> API : Contenu PDF
+API --> Frontend : application/pdf
+Frontend --> Doctor : Téléchargement
+
+@enduml
